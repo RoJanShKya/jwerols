@@ -1,0 +1,43 @@
+import { Hono } from "hono"
+import type { HealthResponse } from "../shared/api"
+import { HttpError, type AppEnv } from "./http"
+
+// The API Worker. Requests to /api/* land here (wrangler.jsonc
+// "run_worker_first"); everything else is the React app from dist/.
+const app = new Hono<AppEnv>().basePath("/api")
+
+// User data must never be cached by the browser or anything in between.
+app.use("*", async (c, next) => {
+  await next()
+  c.res.headers.set("Cache-Control", "private, no-store")
+})
+
+app.get("/health", (c) =>
+  c.json<HealthResponse>({
+    ok: true,
+    environment: c.env.ENVIRONMENT,
+    time: new Date().toISOString(),
+  })
+)
+
+// Add routes here, e.g. app.route("/", items) from worker/routes/items.ts.
+// Validate every request body with zod; never trust who the client says it is.
+
+app.notFound((c) => c.json({ error: "There's no API endpoint here." }, 404))
+
+app.onError((error, c) => {
+  if (error instanceof HttpError) {
+    return c.json({ error: error.message }, error.status)
+  }
+  // Log for the owner; never send internals (stack traces, SQL) to the client.
+  console.error(
+    "Unhandled API error:",
+    error instanceof Error ? error.message : "unknown"
+  )
+  return c.json(
+    { error: "Something went wrong on our side. Try again in a moment." },
+    500
+  )
+})
+
+export default app

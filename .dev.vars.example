@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# Secrets in production go in with `npx wrangler secret put NAME`.
+ENVIRONMENT=development
+# Add local-only values and secrets here, e.g.
+# ANTHROPIC_API_KEY=

@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // my-app: the Worker name, lowercase kebab-case. Live at
+  // https://<name>.<your-subdomain>.workers.dev after `pnpm run deploy`.
+  "name": "my-app",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "not_found_handling": "single-page-application",
+    // API requests reach the Worker; everything else is the React app.
+    "run_worker_first": ["/api/*"]
+  },
+  // Optional: a D1 database. Create it with
+  //   npx wrangler d1 create my-app
+  // paste the ID below, uncomment, then run `pnpm cf-typegen`.
+  // "d1_databases": [
+  //   {
+  //     "binding": "DB",
+  //     "database_name": "my-app",
+  //     "database_id": "{{D1_DATABASE_ID}}",
+  //     "migrations_dir": "migrations"
+  //   }
+  // ],
+  // Optional: an R2 bucket for uploaded files (bytes never go in D1).
+  //   npx wrangler r2 bucket create my-app-files
+  // "r2_buckets": [{ "binding": "FILES", "bucket_name": "my-app-files" }],
+  "vars": {
+    "ENVIRONMENT": "production"
+  },
+  "observability": { "enabled": true }
+}

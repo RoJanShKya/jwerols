@@ -1,0 +1,142 @@
+import { useEffect, useSyncExternalStore } from "react"
+
+import { APP_NAME, STORAGE_PREFIX } from "@/lib/app"
+
+// A tiny router: most apps have a handful of pages, so the browser's own
+// history is enough. The server sends every path to index.html
+// (wrangler.jsonc: not_found_handling "single-page-application").
+// Add a route: a member of `Route`, a line in STATIC (or a case in
+// parseRoute for /section/:id), a page in App.tsx and, for a section, NAV.
+
+export type Route =
+  { name: "home" } | { name: "welcome" } | { name: "not-found" }
+
+const STATIC: Record<string, Route> = {
+  "/": { name: "home" },
+  "/welcome": { name: "welcome" },
+}
+
+export function parseRoute(pathname: string): Route {
+  const path =
+    pathname.length > 1 && pathname.endsWith("/")
+      ? pathname.slice(0, -1)
+      : pathname
+  if (STATIC[path]) return STATIC[path]
+  // A section with an id goes here, e.g. for /items/:id:
+  // const [, section, param, extra] = path.split("/")
+  // if (section === "items" && param && extra === undefined)
+  //   return { name: "item", id: decodeURIComponent(param) }
+  return { name: "not-found" }
+}
+
+const CHANGE = `${STORAGE_PREFIX}:navigate`
+
+// Each history entry the app makes carries its position, so a refused
+// Back/Forward can step back by the same amount instead of pushing a
+// duplicate entry.
+type HistoryState = { appIndex: number } | null
+let index = (window.history.state as HistoryState)?.appIndex ?? 0
+if (!(window.history.state as HistoryState)) {
+  window.history.replaceState({ appIndex: index }, "")
+}
+// Set while we undo a refused move; the popstate it causes is ignored.
+let undoing = false
+
+// A page with unsaved changes registers a message here; leaving asks first.
+let guard: string | null = null
+
+function confirmLeave() {
+  return !guard || window.confirm(guard)
+}
+
+window.addEventListener("popstate", (event) => {
+  if (undoing) {
+    undoing = false
+    return
+  }
+  // A #fragment jump (menu anchors) has no app state: just re-render, and
+  // keep the history position the app tracks.
+  if (!(event.state as HistoryState)) {
+    window.dispatchEvent(new Event(CHANGE))
+    return
+  }
+  const next = (event.state as HistoryState)?.appIndex ?? 0
+  if (next !== index && !confirmLeave()) {
+    undoing = true
+    window.history.go(index - next)
+    return
+  }
+  index = next
+  window.dispatchEvent(new Event(CHANGE))
+})
+
+function subscribe(listener: () => void) {
+  window.addEventListener(CHANGE, listener)
+  return () => window.removeEventListener(CHANGE, listener)
+}
+
+export function usePath(): string {
+  return useSyncExternalStore(subscribe, () => window.location.pathname)
+}
+
+export function useRoute(): Route {
+  // parseRoute returns new objects; callers compare fields, not identity.
+  return parseRoute(usePath())
+}
+
+export function navigate(to: string, { replace = false } = {}) {
+  const here = window.location.pathname + window.location.search
+  if (to !== here) {
+    if (!replace && !confirmLeave()) return
+    if (replace) {
+      window.history.replaceState({ appIndex: index }, "", to)
+    } else {
+      index += 1
+      window.history.pushState({ appIndex: index }, "", to)
+    }
+    window.dispatchEvent(new Event(CHANGE))
+  }
+  if (!replace) window.scrollTo({ top: 0 })
+}
+
+// For <a href> links inside the app: navigate without a page reload, but let
+// people open links in a new tab with a modifier key or middle click.
+export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey ||
+    event.currentTarget.target === "_blank"
+  )
+    return
+  event.preventDefault()
+  navigate(event.currentTarget.pathname + event.currentTarget.search)
+}
+
+// While `dirty`, closing the tab or leaving the page asks first.
+export function useLeaveGuard(dirty: boolean, message: string) {
+  useEffect(() => {
+    if (!dirty) return
+    guard = message
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener("beforeunload", onBeforeUnload)
+    return () => {
+      if (guard === message) guard = null
+      window.removeEventListener("beforeunload", onBeforeUnload)
+    }
+  }, [dirty, message])
+}
+
+export const TITLE_SUFFIX = ` · ${APP_NAME}`
+
+// "Welcome · {{PROJECT_NAME}}"
+export function useDocumentTitle(title: string | null | undefined) {
+  useEffect(() => {
+    document.title = title ? `${title}${TITLE_SUFFIX}` : APP_NAME
+  }, [title])
+}

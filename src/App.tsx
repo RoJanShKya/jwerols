@@ -1,0 +1,40 @@
+import { AppShell } from "@/components/app-shell"
+import { ChunkBoundary } from "@/components/chunk-boundary"
+import { NotFoundPage } from "@/components/states"
+import { HomePage } from "@/features/storefront/home-page"
+import { StorefrontLayout } from "@/features/storefront/storefront-layout"
+import { WelcomePage } from "@/features/welcome/welcome-page"
+import { usePath, useRoute, type Route } from "@/lib/route"
+
+// Pages are chosen by path (src/lib/route.ts). Large pages can load on
+// first visit with React.lazy + <Suspense>; ChunkBoundary covers a stale
+// chunk after a deploy.
+function page(route: Route) {
+  switch (route.name) {
+    case "home":
+      return <HomePage />
+    case "welcome":
+      return <WelcomePage />
+    case "not-found":
+      return <NotFoundPage />
+  }
+}
+
+export default function App() {
+  const route = useRoute()
+  const path = usePath()
+  // The shop front has its own header and footer; the sidebar shell is for
+  // the other pages (and, later, the admin area).
+  if (route.name === "home") {
+    return (
+      <StorefrontLayout>
+        <ChunkBoundary resetKey={path}>{page(route)}</ChunkBoundary>
+      </StorefrontLayout>
+    )
+  }
+  return (
+    <AppShell>
+      <ChunkBoundary resetKey={path}>{page(route)}</ChunkBoundary>
+    </AppShell>
+  )
+}

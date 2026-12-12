@@ -1,0 +1,4 @@
+# The owner reviews every PR. Add more lines (most specific last) as the team grows, e.g.
+# /worker/      @{{GITHUB_USERNAME}}
+# /migrations/  @{{GITHUB_USERNAME}}
+*  @{{GITHUB_USERNAME}}

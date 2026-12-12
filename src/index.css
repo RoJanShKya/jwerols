@@ -1,0 +1,339 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Design tokens. Rules and the reasons behind them: docs/DESIGN_SYSTEM.md.
+   Brand: matte black (every value marked "BRAND"). Neutrals carry a faint
+   tint of hue 262. Dark mode inverts the brand fill to near-white.
+   Check contrast numerically after any change (DESIGN_SYSTEM §2). */
+:root,
+.light {
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.2 0.006 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.006 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.006 262);
+  --primary: oklch(0.24 0.004 262); /* BRAND: matte black */
+  --primary-foreground: oklch(1 0 0);
+  /* Brand colour for text and links. Fills keep --primary. */
+  --primary-ink: oklch(0.24 0.004 262); /* BRAND */
+  --secondary: oklch(0.954 0.006 262);
+  --secondary-foreground: oklch(0.2 0.006 262);
+  --muted: oklch(0.965 0.003 262);
+  /* Secondary text: about 5.5:1 on cards, 5:1 on --muted. */
+  --muted-foreground: oklch(0.52 0.008 262);
+  /* Decoration only (· separators, list markers): never for text to read. */
+  --subtle-foreground: oklch(0.6 0.008 262);
+  --accent: oklch(0.955 0.004 262); /* BRAND tint */
+  --accent-foreground: oklch(0.24 0.004 262); /* BRAND */
+  --destructive: oklch(0.53 0.2 27);
+  --destructive-foreground: oklch(1 0 0);
+  /* One stroke for every surface: cards, lists, dividers, sidebar, menus,
+     dialogs. Form controls use --field. */
+  --border: oklch(0.922 0.004 262);
+  /* Only for dark-mode control fills (dark:bg-input/30), never borders. */
+  --input: oklch(0.94 0 0);
+  /* Form control borders: soft, near-neutral. Hover deepens towards the
+     brand rather than to near-black. */
+  --field: oklch(0.87 0.006 262);
+  --field-hover: oklch(0.76 0.012 262);
+  /* Small controls (checkbox, radio) need a stronger edge to be seen. */
+  --field-strong: oklch(0.62 0.01 262);
+  --ring: oklch(0.24 0.004 262); /* BRAND */
+  /* Row and item feedback: a wash of the ink, so it works on any surface. */
+  --hover: oklch(0.2 0.006 262 / 0.04);
+  --selected: oklch(0.2 0.006 262 / 0.065);
+  --chart-1: oklch(0.546 0.215 262.9);
+  --chart-2: oklch(0.7459 0.1483 156.4499);
+  --chart-3: oklch(0.58 0.13 236);
+  --chart-4: oklch(0.68 0.16 60);
+  --chart-5: oklch(0.559 0 0);
+  /* The sidebar is white chrome, like the top bar. */
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--foreground);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: var(--selected);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --radius: 0.625rem;
+  /* The page behind cards: a touch darker than cards so they stand out. */
+  --canvas: oklch(0.982 0.002 262);
+  /* Very soft washes on the canvas (keep them faint). */
+  --wash-1: oklch(0.24 0.004 262 / 0.03); /* BRAND */
+  --wash-2: oklch(0.58 0.13 236 / 0.03);
+  /* Success green: dark enough for text on its light tint (AA). */
+  --success: oklch(0.48 0.12 155);
+  /* Elevation: cards barely lift; menus, popovers, ⌘K and toasts share one
+     floating shadow with the surface stroke built in. */
+  --elev-card: 0 1px 2px oklch(0.2 0.02 262 / 0.04);
+  --elev-bar: 0 1px 6px oklch(0.2 0.02 262 / 0.06);
+  --elev-pop:
+    0 0 0 1px var(--border), 0 8px 24px -6px oklch(0.2 0.02 262 / 0.16);
+}
+
+/* Dark layers: canvas 0.18 < chrome 0.205 < card 0.228 < popover 0.255, so
+   each step is visible and menus don't melt into cards. */
+.dark {
+  --background: oklch(0.205 0.005 262);
+  --foreground: oklch(0.9551 0 0);
+  --card: oklch(0.228 0.006 262);
+  --card-foreground: oklch(0.9551 0 0);
+  --popover: oklch(0.255 0.007 262);
+  --popover-foreground: oklch(0.9551 0 0);
+  /* Matte black can't be a fill on a dark page, so dark mode inverts it: a
+     near-white fill with dark text on it. */
+  --primary: oklch(0.93 0.004 262); /* BRAND */
+  --primary-foreground: oklch(0.2 0.006 262);
+  /* The brand fill is often too dark to read as text here; a lighter tint
+     of it is (BRAND, lightness ~0.72). */
+  --primary-ink: oklch(0.93 0.004 262);
+  --secondary: oklch(0.294 0.013 262);
+  --secondary-foreground: oklch(0.9551 0 0);
+  --muted: oklch(0.27 0.008 262);
+  --muted-foreground: oklch(0.72 0.006 262);
+  --subtle-foreground: oklch(0.62 0.006 262);
+  --accent: oklch(0.28 0.006 262);
+  --accent-foreground: oklch(0.93 0.004 262);
+  --destructive: oklch(0.8 0.11 22);
+  --destructive-foreground: oklch(1 0 0);
+  /* Alpha, so the one surface stroke works on every dark layer. */
+  --border: oklch(1 0 0 / 0.08);
+  --input: oklch(0.329 0.009 262);
+  --field: oklch(0.4 0.01 262);
+  --field-hover: oklch(0.5 0.014 262);
+  --field-strong: oklch(0.56 0.01 262);
+  --ring: oklch(0.75 0.008 262);
+  --hover: oklch(1 0 0 / 0.04);
+  --selected: oklch(1 0 0 / 0.07);
+  --chart-1: oklch(0.72 0.14 262);
+  --chart-2: oklch(0.8003 0.1821 151.711);
+  --chart-3: oklch(0.7697 0.1218 229.8);
+  --chart-4: oklch(0.78 0.14 70);
+  --chart-5: oklch(0.7058 0 0);
+  --sidebar: var(--background);
+  --sidebar-foreground: var(--foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-accent: var(--selected);
+  --sidebar-accent-foreground: var(--foreground);
+  --sidebar-border: var(--border);
+  --sidebar-ring: var(--ring);
+  --canvas: oklch(0.18 0.004 262);
+  --wash-1: oklch(0.93 0.004 262 / 0.04);
+  --wash-2: oklch(0.7697 0.1218 229.8 / 0.025);
+  --success: oklch(0.78 0.15 155);
+  /* The border does the work in dark mode. */
+  --elev-card: none;
+  --elev-bar: 0 1px 6px oklch(0 0 0 / 0.35);
+  --elev-pop: 0 0 0 1px var(--border), 0 12px 32px -8px oklch(0 0 0 / 0.6);
+}
+
+/* Very wide screens (1920px and up). */
+@theme {
+  --breakpoint-3xl: 120rem;
+}
+
+@theme inline {
+  /* {{FONT}}: the UI font. Brand display fonts are for brand material. */
+  --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-canvas: var(--canvas);
+  --color-success: var(--success);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-ink: var(--primary-ink);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle-foreground: var(--subtle-foreground);
+  --color-hover: var(--hover);
+  --color-selected: var(--selected);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-field: var(--field);
+  --color-field-hover: var(--field-hover);
+  --color-field-strong: var(--field-strong);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Radius scale: kbd 4, badges and chips 6, buttons, inputs and nav items
+     10, cards and menus 12, dialogs and sheets 16. Never pills. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+  --radius-2xl: 16px;
+
+  --shadow-card: var(--elev-card);
+  --shadow-pop: var(--elev-pop);
+  --shadow-bar: var(--elev-bar);
+
+  /* Extra type sizes. Meta: list meta, help text, times. Reading: long-form
+     text. Doc: a document's title. Registered with cn in src/lib/utils.ts. */
+  --text-meta: 0.8125rem;
+  --text-meta--line-height: 1.125rem;
+  --text-reading: 0.9375rem;
+  --text-reading--line-height: 1.625rem;
+  --text-doc: 1.375rem;
+  --text-doc--line-height: 1.875rem;
+
+  /* iOS-style spring curve (UIKit sheet presentation). */
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* Motion system (DESIGN_SYSTEM §15). Three durations: 150 ms for small
+     feedback (hover, press, menus), 200 ms for fades and exits, 300 ms for
+     anything that moves into place (dialogs, sheets, toasts, new content).
+     Enter eases out; exit eases in. Only opacity and transform animate.
+     Everything is off with reduced motion. */
+  --ease-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --animate-fade: app-fade 200ms var(--ease-enter) backwards;
+  --animate-enter: app-enter 300ms var(--ease-enter) backwards;
+  --animate-enter-up: app-enter-up 300ms var(--ease-enter) backwards;
+}
+
+/* Fade in: route changes, skeleton-to-content swaps. */
+@keyframes app-fade {
+  from {
+    opacity: 0;
+  }
+}
+/* Fade and settle 4 px: list rows, cards. */
+@keyframes app-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+/* The same, rising 8 px: content that appears below the reader's eye. */
+@keyframes app-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Rows of a list settle in one after another when they first appear: 30 ms
+   apart, and nothing waits longer than 150 ms. */
+@media (prefers-reduced-motion: no-preference) {
+  .list-enter > * {
+    animation: app-enter 300ms var(--ease-enter) backwards;
+  }
+  .list-enter > :nth-child(2) {
+    animation-delay: 30ms;
+  }
+  .list-enter > :nth-child(3) {
+    animation-delay: 60ms;
+  }
+  .list-enter > :nth-child(4) {
+    animation-delay: 90ms;
+  }
+  .list-enter > :nth-child(5) {
+    animation-delay: 120ms;
+  }
+  .list-enter > :nth-child(n + 6) {
+    animation-delay: 150ms;
+  }
+}
+
+/* Safety net: with reduced motion nothing slides, scales or fades, even in
+   third-party primitives. Colour changes still happen, just instantly.
+   Delays are kept, so delayed skeletons still stay hidden on quick loads. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* The working area: the canvas colour with two very soft washes. Fixed, so
+   it stays put while the page scrolls. */
+@utility canvas-surface {
+  background-color: var(--canvas);
+  background-image:
+    radial-gradient(70% 55% at 100% 0%, var(--wash-1), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, var(--wash-2), transparent 70%);
+  background-attachment: fixed;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  /* Lighter icon strokes sit better beside 14 px text. */
+  .lucide {
+    stroke-width: 1.75;
+  }
+  html {
+    @apply font-sans;
+    /* Keep focused and scrolled-to elements clear of the sticky top bar
+       (WCAG 2.4.11). */
+    scroll-padding-top: 4.5rem;
+    scroll-padding-bottom: 1rem;
+  }
+  /* Large monitors: scale the whole interface up a little. Everything is in
+     rem, so text, spacing and controls grow together. */
+  @media (min-width: 1920px) {
+    html {
+      font-size: 106.25%;
+    }
+  }
+  @media (min-width: 2400px) {
+    html {
+      font-size: 118.75%;
+    }
+  }
+  /* Anything clickable shows the hand, not the arrow. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary {
+    cursor: pointer;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  /* Headings that receive focus after a route change (tabindex=-1) are not
+     controls, so no ring. */
+  h1[tabindex="-1"]:focus {
+    outline: none;
+  }
+  body {
+    @apply bg-background text-foreground;
+    line-height: 1.55;
+  }
+}

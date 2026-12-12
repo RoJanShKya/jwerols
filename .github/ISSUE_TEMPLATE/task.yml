@@ -1,0 +1,35 @@
+name: Feature or task
+description: A change to plan into the roadmap
+labels: [task]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Who is it for, what are they trying to do, and what's hard today?
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checkable acceptance criteria, as they'll appear in docs/ROADMAP.md.
+      placeholder: |
+        - …
+        - Checked at phone, tablet and desktop, light and dark
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Front end, Back end, Both, Design, Docs, CI and deploy]
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size (a guess is fine)
+      options: [S (under half a day), M (about a day), L (several days)]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes, links, research

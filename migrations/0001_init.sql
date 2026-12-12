@@ -1,0 +1,17 @@
+-- Migration 0001: the first schema. Applied with `pnpm db:migrate:local`
+-- (and `pnpm db:migrate:remote` with the owner's go-ahead) once the D1
+-- binding in wrangler.jsonc is enabled.
+--
+-- Rules: one numbered file per change (0002_<what>.sql, ...). Never edit a
+-- migration that has been applied anywhere; add a new one instead.
+--
+-- Example (uncomment and adapt):
+-- CREATE TABLE items (
+--   id TEXT PRIMARY KEY,
+--   title TEXT NOT NULL,
+--   created_by TEXT NOT NULL,
+--   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+--   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+-- );
+-- CREATE INDEX items_created_by ON items (created_by);
+SELECT 1;

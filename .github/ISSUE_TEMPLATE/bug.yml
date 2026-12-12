@@ -1,0 +1,46 @@
+name: Bug
+description: Something doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Sign in as …
+        2. Open …
+        3. Press …
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [Production, Demo, Local]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, browser, width and theme
+      placeholder: e.g. iPhone Safari, 375 px, dark
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - Blocker (can't do the job, data at risk)
+        - Major (a workaround exists)
+        - Minor (cosmetic or rare)
+  - type: textarea
+    id: extra
+    attributes:
+      label: Console errors or anything else
+      description: Paste text, not screenshots, where you can. Remove personal data.

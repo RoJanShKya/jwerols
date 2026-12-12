@@ -1,0 +1,33 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Dependencies and builds
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+
+# Editor and OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.sw?
+
+# Cloudflare, env and keys (never commit secrets)
+.wrangler
+.dev.vars
+.env*
+!.env.example
+*.pem
+
+# Test output
+test-results
+playwright-report
+
+# Remote database exports (personal data)
+backups

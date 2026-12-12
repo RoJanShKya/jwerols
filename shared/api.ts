@@ -67,6 +67,40 @@ export type ProductListResponse = {
   }
 }
 
+// The shop's rules that decide what a product page says (the owner's
+// decisions, docs/design/storefront-brief.md): the warranty covers items over
+// this price, and these categories can't be returned.
+export const POLICY = {
+  warrantyOverNpr: 500,
+  returnDays: 7,
+  nonReturnableCategories: ["earrings"],
+} as const
+
+// GET /api/products/:slug
+export type ProductDetail = {
+  id: string
+  slug: string
+  sku: string
+  name: string
+  // Plain text as the owner wrote it; paragraphs are separated by blank lines.
+  description: string
+  price: number
+  salePrice: number | null
+  // Only filled in when the owner provided it; the page never guesses.
+  material: string | null
+  color: string | null
+  inStock: boolean
+  // Set only when 1 to 3 are really left, for "Only 2 left".
+  lowStock: number | null
+  category: {
+    slug: string
+    name: string
+    parent: { slug: string; name: string } | null
+  }
+  images: { url: string; alt: string }[]
+  // Up to four other active products from the same category.
+  related: ProductCard[]
+}
 // GET /api/health
 export type HealthResponse = {
   ok: true

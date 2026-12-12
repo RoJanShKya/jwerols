@@ -6,6 +6,7 @@ import {
   PRODUCT_SORTS,
   type CategoriesResponse,
   type ProductCard,
+  type ProductDetail,
   type ProductListResponse,
   type ProductSort,
 } from "../../shared/api"
@@ -202,5 +203,103 @@ catalogue.get("/products", async (c) => {
       minPrice: range.minPrice ?? null,
       maxPrice: range.maxPrice ?? null,
     },
+  })
+})
+
+// Shared by the list and the "related" row on a product page.
+const CARD_FIELDS = `p.id, p.slug, p.name, p.price, p.sale_price AS salePrice,
+  (SELECT i.url FROM product_images i WHERE i.product_id = p.id
+    ORDER BY i.sort_order, i.id LIMIT 1) AS imageUrl,
+  COALESCE((SELECT i.alt FROM product_images i WHERE i.product_id = p.id
+    ORDER BY i.sort_order, i.id LIMIT 1), '') AS imageAlt,
+  p.stock > 0 AS inStock,
+  (SELECT c2.slug FROM categories c2 WHERE c2.id = p.category_id) AS categorySlug`
+
+const productSlug = z.object({
+  slug: z.string().regex(/^[a-z0-9-]{1,100}$/, "Use a product slug."),
+})
+
+// GET /api/products/:slug: one active product with its photos, category and a
+// few others from the same category. Drafts and archived products are 404.
+catalogue.get("/products/:slug", async (c) => {
+  const { slug } = parseQuery(c.req.param(), productSlug)
+  const db = c.env.DB
+  const product = await db
+    .prepare(
+      `SELECT p.id, p.slug, p.sku, p.name, p.description, p.price,
+              p.sale_price AS salePrice, p.material, p.color, p.stock,
+              p.category_id AS categoryId,
+              c.slug AS categorySlug, c.name AS categoryName,
+              parent.slug AS parentSlug, parent.name AS parentName
+         FROM products p
+         JOIN categories c ON c.id = p.category_id
+         LEFT JOIN categories parent ON parent.id = c.parent_id
+        WHERE p.slug = ? AND p.status = 'active'`
+    )
+    .bind(slug)
+    .first<{
+      id: string
+      slug: string
+      sku: string
+      name: string
+      description: string
+      price: number
+      salePrice: number | null
+      material: string | null
+      color: string | null
+      stock: number
+      categoryId: string
+      categorySlug: string
+      categoryName: string
+      parentSlug: string | null
+      parentName: string | null
+    }>()
+  if (!product) throw new HttpError(404, "That product isn't available.")
+
+  const [images, related] = await db.batch([
+    db
+      .prepare(
+        `SELECT url, alt FROM product_images
+          WHERE product_id = ? ORDER BY sort_order, id`
+      )
+      .bind(product.id),
+    db
+      .prepare(
+        `SELECT ${CARD_FIELDS}
+           FROM products p
+          WHERE p.status = 'active' AND p.category_id = ? AND p.id != ?
+          ORDER BY p.is_bestseller DESC, p.created_at DESC, p.id
+          LIMIT 4`
+      )
+      .bind(product.categoryId, product.id),
+  ])
+
+  type CardRow = Omit<ProductCard, "inStock"> & { inStock: number }
+  c.header("Cache-Control", PUBLIC_CACHE)
+  return c.json<ProductDetail>({
+    id: product.id,
+    slug: product.slug,
+    sku: product.sku,
+    name: product.name,
+    description: product.description,
+    price: product.price,
+    salePrice: product.salePrice,
+    material: product.material,
+    color: product.color,
+    inStock: product.stock > 0,
+    lowStock: product.stock >= 1 && product.stock <= 3 ? product.stock : null,
+    category: {
+      slug: product.categorySlug,
+      name: product.categoryName,
+      parent:
+        product.parentSlug && product.parentName
+          ? { slug: product.parentSlug, name: product.parentName }
+          : null,
+    },
+    images: images.results as { url: string; alt: string }[],
+    related: (related.results as CardRow[]).map((row): ProductCard => ({
+      ...row,
+      inStock: row.inStock === 1,
+    })),
   })
 })

@@ -3,6 +3,7 @@ import { ChunkBoundary } from "@/components/chunk-boundary"
 import { NotFoundPage } from "@/components/states"
 import { LoginPage, SignupPage } from "@/features/auth/auth-pages"
 import { HomePage } from "@/features/storefront/home-page"
+import { ProductPage } from "@/features/storefront/product-page"
 import { ShopPage } from "@/features/storefront/shop-page"
 import { StorefrontLayout } from "@/features/storefront/storefront-layout"
 import { WelcomePage } from "@/features/welcome/welcome-page"
@@ -17,6 +18,8 @@ function page(route: Route) {
       return <HomePage />
     case "shop":
       return <ShopPage slug={route.slug} />
+    case "product":
+      return <ProductPage slug={route.slug} />
     case "login":
       return <LoginPage />
     case "signup":
@@ -36,6 +39,7 @@ export default function App() {
   if (
     route.name === "home" ||
     route.name === "shop" ||
+    route.name === "product" ||
     route.name === "login" ||
     route.name === "signup"
   ) {

@@ -12,6 +12,8 @@ export type Route =
   | { name: "home" }
   // The catalogue: /shop (everything) or /shop/:category.
   | { name: "shop"; slug: string | null }
+  // One product: /product/:slug.
+  | { name: "product"; slug: string }
   | { name: "login" }
   | { name: "signup" }
   | { name: "welcome" }
@@ -32,6 +34,14 @@ export function parseRoute(pathname: string): Route {
       : pathname
   if (STATIC[path]) return STATIC[path]
   const [, section, param, extra] = path.split("/")
+  if (
+    section === "product" &&
+    param &&
+    extra === undefined &&
+    /^[a-z0-9-]{1,100}$/.test(param)
+  ) {
+    return { name: "product", slug: param }
+  }
   if (
     section === "shop" &&
     param &&

@@ -75,3 +75,19 @@ export type HealthResponse = {
   // ISO time on the server, so the app can show the API answered just now.
   time: string
 }
+
+// Customer accounts (email and password).
+export const AUTH_LIMITS = {
+  nameMax: 60,
+  emailMax: 254,
+  passwordMin: 8,
+  passwordMax: 128,
+} as const
+
+export type AuthUser = { id: string; name: string; email: string }
+
+// GET /api/auth/me: `user` is null when nobody is signed in (not an error).
+export type MeResponse = { user: AuthUser | null }
+
+// POST /api/auth/signup and /api/auth/login answer with the signed-in person.
+export type AuthResponse = { user: AuthUser }

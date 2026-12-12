@@ -1,6 +1,7 @@
 import { AppShell } from "@/components/app-shell"
 import { ChunkBoundary } from "@/components/chunk-boundary"
 import { NotFoundPage } from "@/components/states"
+import { LoginPage, SignupPage } from "@/features/auth/auth-pages"
 import { HomePage } from "@/features/storefront/home-page"
 import { ShopPage } from "@/features/storefront/shop-page"
 import { StorefrontLayout } from "@/features/storefront/storefront-layout"
@@ -16,6 +17,10 @@ function page(route: Route) {
       return <HomePage />
     case "shop":
       return <ShopPage slug={route.slug} />
+    case "login":
+      return <LoginPage />
+    case "signup":
+      return <SignupPage />
     case "welcome":
       return <WelcomePage />
     case "not-found":
@@ -28,7 +33,12 @@ export default function App() {
   const path = usePath()
   // The shop front has its own header and footer; the sidebar shell is for
   // the other pages (and, later, the admin area).
-  if (route.name === "home" || route.name === "shop") {
+  if (
+    route.name === "home" ||
+    route.name === "shop" ||
+    route.name === "login" ||
+    route.name === "signup"
+  ) {
     return (
       <StorefrontLayout>
         <ChunkBoundary resetKey={path}>{page(route)}</ChunkBoundary>

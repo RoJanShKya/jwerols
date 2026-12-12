@@ -12,12 +12,16 @@ export type Route =
   | { name: "home" }
   // The catalogue: /shop (everything) or /shop/:category.
   | { name: "shop"; slug: string | null }
+  | { name: "login" }
+  | { name: "signup" }
   | { name: "welcome" }
   | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
   "/": { name: "home" },
   "/shop": { name: "shop", slug: null },
+  "/login": { name: "login" },
+  "/signup": { name: "signup" },
   "/welcome": { name: "welcome" },
 }
 

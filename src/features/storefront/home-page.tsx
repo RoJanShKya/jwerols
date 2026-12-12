@@ -1,4 +1,3 @@
-import { ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
 import type { ProductListResponse } from "@shared/api"
 
 import { Button } from "@/components/ui/button"
@@ -6,6 +5,7 @@ import { CATEGORIES, PROMISES } from "@/features/storefront/data"
 import { HeroVideo } from "@/features/storefront/hero-video"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { ProductCard } from "@/features/storefront/product-card"
+import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { APP_NAME } from "@/lib/app"
 import { useResource } from "@/lib/resource"
 import { onLinkClick, useDocumentTitle } from "@/lib/route"
@@ -56,12 +56,6 @@ function Hero() {
       </div>
     </section>
   )
-}
-
-const PROMISE_ICONS: Record<(typeof PROMISES)[number]["icon"], LucideIcon> = {
-  delivery: Truck,
-  returns: Undo2,
-  warranty: ShieldCheck,
 }
 
 function TrustStrip() {

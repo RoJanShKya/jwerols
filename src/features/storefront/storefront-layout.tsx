@@ -1,9 +1,18 @@
 import { useState, type ReactNode } from "react"
-import { Menu, ShoppingBag } from "lucide-react"
+import { LogOut, Menu, ShoppingBag, User } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
 import { Button } from "@/components/ui/button"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import {
   Sheet,
   SheetContent,
@@ -14,8 +23,10 @@ import {
 } from "@/components/ui/sheet"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
 import { APP_NAME } from "@/lib/app"
+import { signOut, useAuth } from "@/lib/auth"
 import { FADE } from "@/lib/motion"
-import { onLinkClick, usePath, useRoute } from "@/lib/route"
+import { notify, notifyError } from "@/lib/notify"
+import { onLinkClick, usePath, useRoute, useSearch } from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
@@ -143,6 +154,84 @@ function CartSheet() {
   )
 }
 
+// Same size and spacing as the theme and cart buttons beside it: 44px to tap
+// on a phone, 36px with a mouse. Signed out it is a link to /login (and brings
+// the person back to this page afterwards); signed in it opens a small menu.
+function AccountMenu() {
+  const { user, ready } = useAuth()
+  const path = usePath()
+  const search = useSearch()
+  const size = "size-11 md:size-9"
+
+  // Until we know, keep the button's space so nothing shifts.
+  if (!ready) return <span aria-hidden="true" className={size} />
+
+  if (!user) {
+    const here = path + search
+    const returnTo =
+      path === "/" || path === "/login" || path === "/signup"
+        ? ""
+        : `?next=${encodeURIComponent(here)}`
+    return (
+      <Button
+        variant="ghost"
+        size="icon"
+        aria-label="Log in"
+        title="Log in"
+        className={size}
+        nativeButton={false}
+        render={<a href={`/login${returnTo}`} onClick={onLinkClick} />}
+      >
+        <User aria-hidden="true" />
+      </Button>
+    )
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut()
+      notify("Signed out")
+    } catch (error) {
+      notifyError("Couldn't sign out", error)
+    }
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Account"
+            title="Account"
+            className={size}
+          >
+            <User aria-hidden="true" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
+            <span className="truncate text-sm font-medium text-foreground">
+              {user.name}
+            </span>
+            <span className="truncate text-meta font-normal text-muted-foreground">
+              {user.email}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void handleSignOut()}>
+          <LogOut aria-hidden="true" />
+          Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function Header() {
   const links = useNavLinks()
   return (
@@ -167,6 +256,7 @@ function Header() {
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <ThemeMenu className="size-11 md:size-9" />
+          <AccountMenu />
           <CartSheet />
         </div>
       </div>

@@ -1,6 +1,8 @@
 import { Hono } from "hono"
 import type { HealthResponse } from "../shared/api"
 import { HttpError, type AppEnv } from "./http"
+import { sameOrigin } from "./csrf"
+import { auth } from "./routes/auth"
 import { catalogue } from "./routes/catalogue"
 import { media } from "./routes/media"
 
@@ -19,6 +21,9 @@ app.get("/health", (c) =>
 // Public catalogue reads (categories, products): no sign-in needed.
 app.route("/", catalogue)
 
+// Customer accounts: sign up, sign in, sign out, who am I.
+app.route("/", auth)
+
 // Add routes here, e.g. app.route("/", items) from worker/routes/items.ts.
 // Validate every request body with zod; never trust who the client says it is.
 
@@ -33,6 +38,8 @@ root.use("/api/*", async (c, next) => {
     c.res.headers.set("Cache-Control", "private, no-store")
   }
 })
+// Anything that changes something must come from the app's own pages.
+root.use("/api/*", sameOrigin)
 
 root.route("/", app)
 root.route("/", media)
@@ -41,6 +48,7 @@ root.notFound((c) => c.json({ error: "There's no API endpoint here." }, 404))
 
 root.onError((error, c) => {
   if (error instanceof HttpError) {
+    if (error.retryAfter) c.header("Retry-After", String(error.retryAfter))
     return c.json({ error: error.message }, error.status)
   }
   // Log for the owner; never send internals (stack traces, SQL) to the client.

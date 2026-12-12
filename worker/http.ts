@@ -4,13 +4,47 @@ import type { z } from "zod"
 // { error } JSON with the right status by app.onError (worker/index.ts).
 export class HttpError extends Error {
   status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 503
-  constructor(status: HttpError["status"], message: string) {
+  // Seconds to wait before retrying (sent as Retry-After on a 429).
+  retryAfter?: number
+  constructor(
+    status: HttpError["status"],
+    message: string,
+    retryAfter?: number
+  ) {
     super(message)
     this.status = status
+    this.retryAfter = retryAfter
   }
 }
 
 export type AppEnv = { Bindings: Env }
+
+function badInput(error: z.ZodError): never {
+  const issue = error.issues[0]
+  const field = issue?.path.join(".")
+  throw new HttpError(
+    400,
+    field
+      ? `Check "${field}": ${issue.message}`
+      : (issue?.message ?? "Check the request and try again.")
+  )
+}
+
+/** Reads and validates a JSON body. Bad input is a 400 naming the field. */
+export async function parseBody<T extends z.ZodType>(
+  request: Request,
+  schema: T
+): Promise<z.infer<T>> {
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    throw new HttpError(400, "Send the form as JSON.")
+  }
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) badInput(parsed.error)
+  return parsed.data
+}
 
 /** Validates query parameters. Bad input is a 400 naming the parameter. */
 export function parseQuery<T extends z.ZodType>(
@@ -18,15 +52,6 @@ export function parseQuery<T extends z.ZodType>(
   schema: T
 ): z.infer<T> {
   const parsed = schema.safeParse(query)
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0]
-    const field = issue?.path.join(".")
-    throw new HttpError(
-      400,
-      field
-        ? `Check "${field}": ${issue.message}`
-        : (issue?.message ?? "Check the request and try again.")
-    )
-  }
+  if (!parsed.success) badInput(parsed.error)
   return parsed.data
 }

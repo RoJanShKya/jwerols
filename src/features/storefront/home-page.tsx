@@ -19,7 +19,9 @@ import { onLinkClick, useDocumentTitle } from "@/lib/route"
 function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-scrim text-on-scrim">
-      <HeroVideo src="/media/hero.mp4" poster="/media/hero-poster.jpg" />
+      <div className="absolute inset-0">
+        <HeroVideo src="/media/hero.mp4" poster="/media/hero-poster.jpg" />
+      </div>
       {/* Black fading left to right: darkest behind the text, clear on the
           right so the video still shows. Keeps the text readable over any
           frame. */}
@@ -44,7 +46,7 @@ function Hero() {
               strongest value contrast on a dark photo. */}
             <Button
               size="lg"
-              className="border border-transparent bg-on-scrim text-scrim transition-colors duration-200 hover:border-on-scrim hover:bg-scrim/40 hover:text-on-scrim motion-reduce:transition-none max-sm:h-12 max-sm:w-full"
+              className="border border-transparent bg-on-scrim text-scrim transition-colors duration-200 hover:border-on-scrim hover:bg-scrim/40 hover:text-on-scrim motion-reduce:transition-none max-sm:h-12"
               render={<a href="#categories" />}
             >
               Browse categories

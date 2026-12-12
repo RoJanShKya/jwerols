@@ -2,20 +2,11 @@ import { Hono } from "hono"
 import type { HealthResponse } from "../shared/api"
 import { HttpError, type AppEnv } from "./http"
 import { catalogue } from "./routes/catalogue"
+import { media } from "./routes/media"
 
-// The API Worker. Requests to /api/* land here (wrangler.jsonc
+// The Worker. Requests to /api/* and /media/* land here (wrangler.jsonc
 // "run_worker_first"); everything else is the React app from dist/.
 const app = new Hono<AppEnv>().basePath("/api")
-
-// User data must never be cached by the browser or anything in between.
-// The public catalogue routes opt in to a short cache by setting their own
-// Cache-Control (worker/routes/catalogue.ts); everything else stays no-store.
-app.use("*", async (c, next) => {
-  await next()
-  if (!c.res.headers.has("Cache-Control")) {
-    c.res.headers.set("Cache-Control", "private, no-store")
-  }
-})
 
 app.get("/health", (c) =>
   c.json<HealthResponse>({
@@ -31,9 +22,24 @@ app.route("/", catalogue)
 // Add routes here, e.g. app.route("/", items) from worker/routes/items.ts.
 // Validate every request body with zod; never trust who the client says it is.
 
-app.notFound((c) => c.json({ error: "There's no API endpoint here." }, 404))
+// /api/* is the API; /media/* serves videos with byte-range support.
+const root = new Hono<AppEnv>()
+// User data must never be cached by the browser or anything in between.
+// The public catalogue routes opt in to a short cache by setting their own
+// Cache-Control (worker/routes/catalogue.ts); everything else stays no-store.
+root.use("/api/*", async (c, next) => {
+  await next()
+  if (!c.res.headers.has("Cache-Control")) {
+    c.res.headers.set("Cache-Control", "private, no-store")
+  }
+})
 
-app.onError((error, c) => {
+root.route("/", app)
+root.route("/", media)
+
+root.notFound((c) => c.json({ error: "There's no API endpoint here." }, 404))
+
+root.onError((error, c) => {
   if (error instanceof HttpError) {
     return c.json({ error: error.message }, error.status)
   }
@@ -48,4 +54,4 @@ app.onError((error, c) => {
   )
 })
 
-export default app
+export default root

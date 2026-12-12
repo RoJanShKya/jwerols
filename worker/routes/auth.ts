@@ -1,4 +1,5 @@
 import { Hono } from "hono"
+import { bodyLimit } from "hono/body-limit"
 import { z } from "zod"
 
 import {
@@ -9,19 +10,25 @@ import {
 import { endSession, sessionUser, startSession } from "../auth"
 import { HttpError, parseBody, type AppEnv } from "../http"
 import { hashPassword, hashToken, verifyPassword } from "../password"
-import {
-  claimAttempts,
-  forgetAttempts,
-  ipKey,
-  refundAttempt,
-  tooMany,
-} from "../rate-limit"
+import { claimAttempts, forgetAttempts, ipKey, tooMany } from "../rate-limit"
 
 // Customer accounts: sign up, sign in, sign out and "who am I". Rules are in
 // docs/SECURITY.md §1 and §3: PBKDF2 hashes, hashed session tokens, one
 // message for a wrong email or a wrong password, and rate limits.
 
 export const auth = new Hono<AppEnv>()
+
+// These forms are a few hundred bytes. A huge body would cost memory and
+// CPU before any rate limit counts it, so it is refused up front.
+auth.use(
+  "/auth/*",
+  bodyLimit({
+    maxSize: 4 * 1024,
+    onError: () => {
+      throw new HttpError(413, "That request is too large.")
+    },
+  })
+)
 
 const email = z
   .string()
@@ -165,10 +172,10 @@ auth.post("/auth/login", async (c) => {
   )
   if (!user || !matches) throw new HttpError(401, MISMATCH)
 
-  await Promise.all([
-    forgetAttempts(db, emailKey),
-    refundAttempt(db, addressKey),
-  ])
+  // The email's failed attempts are forgiven. The address's count is not
+  // refunded: otherwise a script with its own account could sign in over and
+  // over, creating a session each time, without ever being slowed down.
+  await forgetAttempts(db, emailKey)
   await startSession(c, user.id)
   return c.json<AuthResponse>({
     user: { id: user.id, name: user.name, email: user.email },

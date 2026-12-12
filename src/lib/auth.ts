@@ -45,10 +45,16 @@ export async function signOut() {
 // path on this site (never another address).
 export function safeNext(search: string) {
   const next = new URLSearchParams(search).get("next")
-  return next &&
-    next.startsWith("/") &&
-    !next.startsWith("//") &&
-    !next.includes("\\")
-    ? next
-    : "/"
+  // Only "/something": not "//other.site", "/\other.site" or a full address.
+  if (!next || !/^\/(?![/\\])/.test(next)) return "/"
+  try {
+    const url = new URL(next, window.location.origin)
+    // Resolving it must still land on this site, and not back on a sign-in
+    // page (that would just show the form again).
+    if (url.origin !== window.location.origin) return "/"
+    if (url.pathname === "/login" || url.pathname === "/signup") return "/"
+    return url.pathname + url.search + url.hash
+  } catch {
+    return "/"
+  }
 }

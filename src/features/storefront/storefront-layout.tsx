@@ -52,7 +52,12 @@ function Wordmark({ className }: { className?: string }) {
 
 function AnnouncementBar() {
   return (
-    <div className="bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground">
+    // A landmark of its own, so its text isn't outside every region of the page.
+    <div
+      role="region"
+      aria-label="Announcement"
+      className="bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground"
+    >
       <p className="mx-auto max-w-7xl px-4 py-2 text-center text-meta sm:px-6 lg:px-10">
         {SHOP_FACTS.announcement}
       </p>
@@ -238,7 +243,8 @@ function Header() {
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
         <MobileMenu />
-        <Wordmark />
+        {/* Tall enough to tap on a phone (44px), as the other header buttons. */}
+        <Wordmark className="inline-flex min-h-11 items-center md:min-h-0" />
         <nav aria-label="Main" className="ml-8 hidden md:block">
           <ul className="flex items-center gap-1">
             {links.map(({ href, label, spa }) => (

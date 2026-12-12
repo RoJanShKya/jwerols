@@ -64,17 +64,6 @@ export function forgetAttempts(db: D1Database, key: string) {
   return db.prepare("DELETE FROM login_attempts WHERE key = ?").bind(key).run()
 }
 
-/** Gives back one attempt (a successful sign-in shouldn't eat into the
- *  limit that offices sharing one address have to share). */
-export function refundAttempt(db: D1Database, key: string) {
-  return db
-    .prepare(
-      "UPDATE login_attempts SET count = MAX(count - 1, 0) WHERE key = ?"
-    )
-    .bind(key)
-    .run()
-}
-
 /** A hash of the caller's address (CF-Connecting-IP is set by Cloudflare and
  *  can't be spoofed through the edge); the address itself isn't stored. */
 export async function ipKey(c: Context<AppEnv>) {

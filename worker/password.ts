@@ -23,7 +23,9 @@ export function fromBase64Url(text: string) {
 async function pbkdf2(password: string, salt: Uint8Array, iterations: number) {
   const key = await crypto.subtle.importKey(
     "raw",
-    encoder.encode(password),
+    // NFKC: the same password typed on a phone and on a laptop can be made of
+    // different Unicode pieces (an "é" as one character or as e + accent).
+    encoder.encode(password.normalize("NFKC")),
     "PBKDF2",
     false,
     ["deriveBits"]

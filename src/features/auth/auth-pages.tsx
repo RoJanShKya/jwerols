@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { AUTH_LIMITS } from "@shared/api"
 import { PROMISES } from "@/features/storefront/data"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
-import { errorMessage } from "@/lib/api"
+import { ApiRequestError, errorMessage } from "@/lib/api"
 import { APP_NAME } from "@/lib/app"
 import { safeNext, signIn, signUp, useAuth } from "@/lib/auth"
 import { ENTER } from "@/lib/motion"
@@ -44,10 +44,7 @@ function AuthFrame({
         </div>
       </div>
 
-      <aside
-        aria-label={`About ${APP_NAME}`}
-        className="relative isolate hidden overflow-hidden bg-scrim text-on-scrim lg:block"
-      >
+      <div className="relative isolate hidden overflow-hidden bg-scrim text-on-scrim lg:block">
         <img
           src="/media/hero-poster.jpg"
           alt=""
@@ -88,7 +85,7 @@ function AuthFrame({
             </ul>
           </div>
         </div>
-      </aside>
+      </div>
     </div>
   )
 }
@@ -101,6 +98,23 @@ function useLeaveWhenSignedIn(next: string) {
   return user !== null
 }
 
+// After a submit with mistakes, keyboard and screen reader users land on the
+// first field that needs fixing (the errors show once the page has updated).
+function focusFirstInvalid(form: HTMLFormElement) {
+  requestAnimationFrame(() =>
+    form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
+  )
+}
+
+// The server's message, except that a "too many attempts" answer says how long
+// is really left (the Retry-After header), not the full 15 minutes.
+function failureMessage(error: unknown) {
+  if (error instanceof ApiRequestError && error.status === 429) {
+    const minutes = Math.max(1, Math.ceil((error.retryAfter ?? 900) / 60))
+    return `Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`
+  }
+  return errorMessage(error)
+}
 const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim())
 
 export function LoginPage() {
@@ -117,17 +131,22 @@ export function LoginPage() {
   const emailError = !looksLikeEmail(email) ? "Enter your email address." : ""
   const passwordError = !password ? "Enter your password." : ""
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     setAttempted(true)
     setFailure(null)
-    if (emailError || passwordError) return
+    if (emailError || passwordError) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
     setPending(true)
     try {
       await signIn(email, password)
       notify("Signed in")
     } catch (error) {
-      setFailure(errorMessage(error))
+      setFailure(failureMessage(error))
+    } finally {
       setPending(false)
     }
   }
@@ -175,8 +194,9 @@ export function LoginPage() {
         <Button
           type="submit"
           size="lg"
-          className="h-11 w-full"
-          disabled={pending}
+          className="h-11 w-full aria-disabled:opacity-60"
+          aria-disabled={pending}
+          aria-busy={pending}
         >
           {pending ? "Logging in…" : "Log in"}
         </Button>
@@ -206,17 +226,22 @@ export function SignupPage() {
       ? `Use at least ${AUTH_LIMITS.passwordMin} characters.`
       : ""
 
-  async function submit(event: FormEvent) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (pending) return
     setAttempted(true)
     setFailure(null)
-    if (nameError || emailError || passwordError) return
+    if (nameError || emailError || passwordError) {
+      focusFirstInvalid(event.currentTarget)
+      return
+    }
     setPending(true)
     try {
       await signUp(name, email, password)
       notify("Account created", { description: `Welcome to ${APP_NAME}.` })
     } catch (error) {
-      setFailure(errorMessage(error))
+      setFailure(failureMessage(error))
+    } finally {
       setPending(false)
     }
   }
@@ -274,8 +299,9 @@ export function SignupPage() {
         <Button
           type="submit"
           size="lg"
-          className="h-11 w-full"
-          disabled={pending}
+          className="h-11 w-full aria-disabled:opacity-60"
+          aria-disabled={pending}
+          aria-busy={pending}
         >
           {pending ? "Creating account…" : "Create account"}
         </Button>

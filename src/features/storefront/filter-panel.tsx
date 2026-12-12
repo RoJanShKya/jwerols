@@ -62,49 +62,70 @@ function Choices({
 }
 
 function PriceRange({ facets, filters, onChange }: Props) {
-  const [min, setMin] = useState(filters.minPrice?.toString() ?? "")
-  const [max, setMax] = useState(filters.maxPrice?.toString() ?? "")
-  // "NPR 1,250" and "1 250" both mean 1250.
-  const toNumber = (text: string) => {
+  const [min, setMin] = useState(() => filters.minPrice?.toString() ?? "")
+  const [max, setMax] = useState(() => filters.maxPrice?.toString() ?? "")
+  const [error, setError] = useState("")
+  // "NPR 1,250" and "1 250" both mean 1250. Empty means no limit.
+  const toNumber = (text: string): number | null | "invalid" => {
     const digits = text.replace(/npr|[\s,]/gi, "")
-    return /^\d+$/.test(digits) ? Number(digits) : null
+    if (digits === "") return null
+    return /^\d+$/.test(digits) ? Number(digits) : "invalid"
   }
   return (
     <form
       className="flex flex-col gap-2"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
         let low = toNumber(min)
         let high = toNumber(max)
+        if (low === "invalid" || high === "invalid") {
+          setError("Enter whole numbers, like 1500.")
+          return
+        }
+        setError("")
         // A range typed the wrong way round still means what the person meant.
         if (low !== null && high !== null && low > high)
           [low, high] = [high, low]
         onChange({ minPrice: low, maxPrice: high })
       }}
     >
-      <div className="flex items-center gap-2">
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Lowest price in NPR</span>
+      <div className="flex items-end gap-2">
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-meta text-muted-foreground">
+            Min<span className="sr-only"> price in NPR</span>
+          </span>
           <Input
             inputMode="numeric"
-            placeholder={facets.minPrice?.toString() ?? "Min"}
+            placeholder={facets.minPrice?.toString() ?? ""}
             value={min}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "price-error" : undefined}
             onChange={(event) => setMin(event.target.value)}
           />
         </label>
-        <span aria-hidden="true" className="text-muted-foreground">
+        <span aria-hidden="true" className="pb-2 text-muted-foreground">
           to
         </span>
-        <label className="min-w-0 flex-1">
-          <span className="sr-only">Highest price in NPR</span>
+        <label className="flex min-w-0 flex-1 flex-col gap-1">
+          <span className="text-meta text-muted-foreground">
+            Max<span className="sr-only"> price in NPR</span>
+          </span>
           <Input
             inputMode="numeric"
-            placeholder={facets.maxPrice?.toString() ?? "Max"}
+            placeholder={facets.maxPrice?.toString() ?? ""}
             value={max}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "price-error" : undefined}
             onChange={(event) => setMax(event.target.value)}
           />
         </label>
       </div>
+      {error && (
+        <p id="price-error" role="alert" className="text-meta text-destructive">
+          {error}
+        </p>
+      )}
       <Button type="submit" variant="outline" size="sm" className="max-md:h-10">
         Apply price
       </Button>

@@ -27,7 +27,7 @@ function Hero() {
           frame. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-r from-scrim via-scrim/85 to-scrim/25 max-md:via-scrim/90 max-md:to-scrim/55"
+        className="absolute inset-0 bg-linear-to-r from-scrim via-scrim/85 to-scrim/25 max-md:via-scrim/90 max-md:to-scrim/75"
       />
       <div className="relative mx-auto flex min-h-[max(26rem,calc(100svh-5.75rem))] max-w-7xl flex-col justify-end px-4 pt-12 pb-14 sm:px-6 md:justify-center md:pt-16 md:pb-28 lg:px-10">
         {/* One group (proximity): heading, sentence and button share a left
@@ -87,7 +87,13 @@ function TrustStrip() {
 
 function SectionHeading({ id, children }: { id: string; children: string }) {
   return (
-    <h2 id={id} className="scroll-mt-20 text-xl font-medium tracking-[-0.01em]">
+    // tabIndex -1 lets a jump link (Browse categories) put keyboard focus on the
+    // section it scrolls to, so the next Tab continues from there.
+    <h2
+      id={id}
+      tabIndex={-1}
+      className="scroll-mt-20 text-xl font-medium tracking-[-0.01em] outline-none"
+    >
       {children}
     </h2>
   )

@@ -214,3 +214,135 @@ describe("protection", () => {
     expect(right.status).toBe(429)
   })
 })
+
+describe("more protection", () => {
+  it("only one of two sign-ups at the same moment gets the email", async () => {
+    const [a, b] = await Promise.all([
+      signUp("race@example.com"),
+      signUp("race@example.com"),
+    ])
+    expect([a.status, b.status].sort()).toEqual([201, 409])
+  })
+
+  it("refuses a sign-up from another site and a sign-out without an origin", async () => {
+    const signup = await send<Failure>(
+      env,
+      "POST",
+      "/auth/signup",
+      { name: "A", email: "csrf@example.com", password: "long enough pw" },
+      { headers: { ...fresh(), Origin: "https://evil.example" } }
+    )
+    const logout = await send<Failure>(
+      env,
+      "POST",
+      "/auth/logout",
+      {},
+      { headers: { Origin: "" } }
+    )
+    expect(signup.status).toBe(403)
+    expect(logout.status).toBe(403)
+  })
+
+  it("accepts a browser that says the request is same-origin, even without Origin", async () => {
+    const res = await send<{ ok: boolean }>(
+      env,
+      "POST",
+      "/auth/logout",
+      {},
+      { headers: { Origin: "", "Sec-Fetch-Site": "same-origin" } }
+    )
+    expect(res.status).toBe(200)
+  })
+
+  it("limits sign-ups from one address, with a wait time", async () => {
+    const headers = fresh()
+    let last: Awaited<ReturnType<typeof signUp>> | undefined
+    for (let n = 0; n < 11; n++) {
+      last = await signUp(`burst${n}@example.com`, headers)
+    }
+    expect(last?.status).toBe(429)
+    expect(Number(last?.headers.get("Retry-After"))).toBeGreaterThan(0)
+  })
+
+  it("does not give a successful sign-in its attempt back", async () => {
+    await signUp("norefund@example.com")
+    const headers = fresh()
+    for (let n = 0; n < 20; n++) {
+      const res = await sendFrom(headers, "/auth/login", {
+        email: "norefund@example.com",
+        password: "correct horse battery",
+      })
+      expect(res.status).toBe(200)
+    }
+    const next = await sendFrom(headers, "/auth/login", {
+      email: "norefund@example.com",
+      password: "correct horse battery",
+    })
+    expect(next.status).toBe(429)
+  })
+
+  it("refuses over-long names and passwords", async () => {
+    const longName = await sendFrom(fresh(), "/auth/signup", {
+      name: "n".repeat(61),
+      email: "long1@example.com",
+      password: "long enough pw",
+    })
+    const longPassword = await sendFrom(fresh(), "/auth/signup", {
+      name: "A",
+      email: "long2@example.com",
+      password: "p".repeat(129),
+    })
+    expect(longName.status).toBe(400)
+    expect(longPassword.status).toBe(400)
+  })
+
+  it("refuses a request body that is far too large", async () => {
+    const res = await sendFrom(fresh(), "/auth/login", {
+      email: "a@example.com",
+      password: "x".repeat(10_000),
+    })
+    expect(res.status).toBe(413)
+  })
+
+  it("clears the cookie of a session that has expired", async () => {
+    const res = await signUp("clear@example.com")
+    await env.DB.prepare("UPDATE sessions SET expires_at = ?")
+      .bind("2000-01-01T00:00:00.000Z")
+      .run()
+    const me = await api<MeResponse>(env, "/auth/me", {
+      cookie: cookieFrom(res),
+    })
+    expect(me.body.user).toBeNull()
+    expect(me.headers.get("Set-Cookie")).toMatch(/Max-Age=0|Expires=/i)
+  })
+
+  it("moves a session forward once a day, and not more often", async () => {
+    const res = await signUp("slide@example.com")
+    const cookie = cookieFrom(res)
+    const fresh1 = await api<MeResponse>(env, "/auth/me", { cookie })
+    expect(fresh1.headers.get("Set-Cookie")).toBeNull()
+
+    const old = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString()
+    await env.DB.prepare(
+      "UPDATE sessions SET refreshed_at = ?, expires_at = ? WHERE user_id = (SELECT id FROM users WHERE email = ?)"
+    )
+      .bind(
+        old,
+        new Date(Date.now() + 60_000).toISOString(),
+        "slide@example.com"
+      )
+      .run()
+    const renewed = await api<MeResponse>(env, "/auth/me", { cookie })
+    expect(renewed.body.user?.email).toBe("slide@example.com")
+    expect(renewed.headers.get("Set-Cookie")).toMatch(/Max-Age=2592000/)
+
+    const row = await env.DB.prepare(
+      "SELECT expires_at FROM sessions WHERE user_id = (SELECT id FROM users WHERE email = ?)"
+    )
+      .bind("slide@example.com")
+      .first<{ expires_at: string }>()
+    expect(new Date(row?.expires_at ?? 0).getTime()).toBeGreaterThan(
+      Date.now() + 29 * 24 * 60 * 60 * 1000
+    )
+  })
+})

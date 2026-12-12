@@ -158,7 +158,7 @@ function Pagination({
       <Button
         variant="outline"
         size="sm"
-        className="max-md:h-10"
+        className="max-md:h-11"
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
       >
@@ -190,7 +190,7 @@ function Pagination({
       <Button
         variant="outline"
         size="sm"
-        className="max-md:h-10"
+        className="max-md:h-11"
         disabled={page >= pages}
         onClick={() => onPage(page + 1)}
       >
@@ -303,8 +303,15 @@ export function ShopPage({ slug }: { slug: string | null }) {
 
   const activeCount = activeFilterCount(filters)
   const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
-  const panel = data && (
+  const panel = data ? (
     <FilterPanel facets={data.facets} filters={filters} onChange={update} />
+  ) : (
+    // The sidebar and the Filters sheet keep their shape while loading.
+    <div className="flex flex-col gap-6" aria-hidden="true">
+      <Skeleton className="h-20 w-full" />
+      <Skeleton className="h-14 w-full" />
+      <Skeleton className="h-8 w-2/3" />
+    </div>
   )
 
   return (

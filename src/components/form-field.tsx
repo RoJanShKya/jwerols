@@ -53,7 +53,7 @@ export function FormField({
       aria-describedby={describedBy}
       {...props}
       type={password ? (shown ? "text" : "password") : props.type}
-      className={cn(password && "pr-11", props.className)}
+      className={cn(password && "pr-12 md:pr-11", props.className)}
     />
   )
   return (
@@ -74,7 +74,7 @@ export function FormField({
               aria-pressed={shown}
               aria-controls={id}
               onClick={() => setShown((value) => !value)}
-              className="flex size-8 items-center justify-center rounded-[0.5rem] text-muted-foreground transition-colors duration-200 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex size-11 items-center justify-center rounded-[0.5rem] text-muted-foreground transition-colors duration-200 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring md:size-8"
             >
               {shown ? (
                 <EyeOff className="size-4" aria-hidden="true" />

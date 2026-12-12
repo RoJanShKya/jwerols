@@ -1,4 +1,4 @@
-﻿import { Gem, ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
+﻿import { ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -6,26 +6,15 @@ import {
   PLACEHOLDER_PRODUCTS,
   PROMISES,
 } from "@/features/storefront/data"
+import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { APP_NAME } from "@/lib/app"
-import { useDocumentTitle } from "@/lib/route"
+import { onLinkClick, useDocumentTitle } from "@/lib/route"
 
 // The shop's home page: hero, trust strip, categories, two product rows and a
 // short note about the shop. Products and category tiles are placeholders
 // (no links, no invented data) until the catalogue and the category pages
 // exist. All images share one 4:5 portrait ratio. Policy facts come from
 // data.ts so they are written once.
-
-// A stand-in for product photography; hidden from screen readers.
-function ImagePlaceholder() {
-  return (
-    <div
-      aria-hidden="true"
-      className="flex aspect-[4/5] w-full items-center justify-center rounded-xl bg-muted text-subtle-foreground"
-    >
-      <Gem className="size-8" />
-    </div>
-  )
-}
 
 function Hero() {
   return (
@@ -100,10 +89,18 @@ function Categories() {
     >
       <SectionHeading id="categories">Shop by category</SectionHeading>
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {CATEGORIES.map((name) => (
-          <li key={name}>
-            <ImagePlaceholder />
-            <p className="mt-2 text-center text-sm font-medium">{name}</p>
+        {CATEGORIES.map(({ name, slug }) => (
+          <li key={slug}>
+            <a
+              href={`/shop/${slug}`}
+              onClick={onLinkClick}
+              className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              <ImagePlaceholder className="transition-colors duration-150 group-hover:bg-secondary motion-reduce:transition-none" />
+              <span className="mt-2 block text-center text-sm font-medium">
+                {name}
+              </span>
+            </a>
           </li>
         ))}
       </ul>

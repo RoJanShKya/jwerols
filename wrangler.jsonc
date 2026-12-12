@@ -13,17 +13,19 @@
     // API requests reach the Worker; everything else is the React app.
     "run_worker_first": ["/api/*"]
   },
-  // Optional: a D1 database. Create it with
-  //   npx wrangler d1 create my-app
-  // paste the ID below, uncomment, then run `pnpm cf-typegen`.
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "my-app",
-  //     "database_id": "{{D1_DATABASE_ID}}",
-  //     "migrations_dir": "migrations"
-  //   }
-  // ],
+  // The catalogue database (D1). Local development and tests use a local
+  // copy, so the ID below can stay a placeholder until the first deploy:
+  // then run `npx wrangler d1 create my-app`, paste the real ID here, and
+  // apply migrations with `pnpm db:migrate:remote` (owner's go-ahead, after a
+  // backup).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "my-app",
+      "database_id": "{{D1_DATABASE_ID}}",
+      "migrations_dir": "migrations"
+    }
+  ],
   // Optional: an R2 bucket for uploaded files (bytes never go in D1).
   //   npx wrangler r2 bucket create my-app-files
   // "r2_buckets": [{ "binding": "FILES", "bucket_name": "my-app-files" }],

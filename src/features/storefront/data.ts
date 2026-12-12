@@ -62,13 +62,14 @@ export const SECTION_LINKS = [
   { id: "about", label: "About" },
 ] as const
 
+// The tiles on the home page; each links to /shop/<slug>.
 export const CATEGORIES = [
-  "Earrings",
-  "Necklaces",
-  "Rings",
-  "Bracelets",
-  "Anklets",
-  "Accessories",
+  { name: "Earrings", slug: "earrings" },
+  { name: "Necklaces", slug: "necklaces" },
+  { name: "Rings", slug: "rings" },
+  { name: "Bracelets", slug: "bracelets" },
+  { name: "Anklets", slug: "anklets" },
+  { name: "Accessories", slug: "accessories" },
 ] as const
 
 // Four per row, until the catalogue exists.

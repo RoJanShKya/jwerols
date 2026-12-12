@@ -1,6 +1,7 @@
 import { Hono } from "hono"
 import type { HealthResponse } from "../shared/api"
 import { HttpError, type AppEnv } from "./http"
+import { catalogue } from "./routes/catalogue"
 
 // The API Worker. Requests to /api/* land here (wrangler.jsonc
 // "run_worker_first"); everything else is the React app from dist/.
@@ -19,6 +20,9 @@ app.get("/health", (c) =>
     time: new Date().toISOString(),
   })
 )
+
+// Public catalogue reads (categories, products): no sign-in needed.
+app.route("/", catalogue)
 
 // Add routes here, e.g. app.route("/", items) from worker/routes/items.ts.
 // Validate every request body with zod; never trust who the client says it is.

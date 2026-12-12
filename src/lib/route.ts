@@ -9,10 +9,15 @@ import { APP_NAME, STORAGE_PREFIX } from "@/lib/app"
 // parseRoute for /section/:id), a page in App.tsx and, for a section, NAV.
 
 export type Route =
-  { name: "home" } | { name: "welcome" } | { name: "not-found" }
+  | { name: "home" }
+  // The catalogue: /shop (everything) or /shop/:category.
+  | { name: "shop"; slug: string | null }
+  | { name: "welcome" }
+  | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
   "/": { name: "home" },
+  "/shop": { name: "shop", slug: null },
   "/welcome": { name: "welcome" },
 }
 
@@ -22,10 +27,15 @@ export function parseRoute(pathname: string): Route {
       ? pathname.slice(0, -1)
       : pathname
   if (STATIC[path]) return STATIC[path]
-  // A section with an id goes here, e.g. for /items/:id:
-  // const [, section, param, extra] = path.split("/")
-  // if (section === "items" && param && extra === undefined)
-  //   return { name: "item", id: decodeURIComponent(param) }
+  const [, section, param, extra] = path.split("/")
+  if (
+    section === "shop" &&
+    param &&
+    extra === undefined &&
+    /^[a-z0-9-]{1,60}$/.test(param)
+  ) {
+    return { name: "shop", slug: param }
+  }
   return { name: "not-found" }
 }
 
@@ -77,6 +87,11 @@ function subscribe(listener: () => void) {
 
 export function usePath(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname)
+}
+
+// The query string ("?sort=price-asc"), for pages that keep state in the URL.
+export function useSearch(): string {
+  return useSyncExternalStore(subscribe, () => window.location.search)
 }
 
 export function useRoute(): Route {

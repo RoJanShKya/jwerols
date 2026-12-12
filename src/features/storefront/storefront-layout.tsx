@@ -16,7 +16,7 @@ import {
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
 import { APP_NAME } from "@/lib/app"
 import { FADE } from "@/lib/motion"
-import { onLinkClick, usePath } from "@/lib/route"
+import { onLinkClick, usePath, useRoute } from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
@@ -50,6 +50,22 @@ function AnnouncementBar() {
   )
 }
 
+// "Shop" everywhere; the home page's own sections only on the home page,
+// where their anchors exist.
+function useNavLinks() {
+  const onHome = useRoute().name === "home"
+  return [
+    { href: "/shop", label: "Shop", spa: true },
+    ...(onHome
+      ? SECTION_LINKS.map(({ id, label }) => ({
+          href: `#${id}`,
+          label,
+          spa: false,
+        }))
+      : []),
+  ]
+}
+
 function MobileMenu() {
   const [open, setOpen] = useState(false)
   return (
@@ -73,11 +89,14 @@ function MobileMenu() {
         </SheetHeader>
         <nav aria-label="Main" className="px-2 pb-4">
           <ul className="flex flex-col gap-0.5">
-            {SECTION_LINKS.map(({ id, label }) => (
-              <li key={id}>
+            {useNavLinks().map(({ href, label, spa }) => (
+              <li key={href}>
                 <a
-                  href={`#${id}`}
-                  onClick={() => setOpen(false)}
+                  href={href}
+                  onClick={(event) => {
+                    if (spa) onLinkClick(event)
+                    setOpen(false)
+                  }}
                   className="flex h-11 items-center rounded-lg px-3 text-sm outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring"
                 >
                   {label}
@@ -175,10 +194,11 @@ function Header() {
         <Wordmark />
         <nav aria-label="Main" className="ml-8 hidden md:block">
           <ul className="flex items-center gap-1">
-            {SECTION_LINKS.map(({ id, label }) => (
-              <li key={id}>
+            {useNavLinks().map(({ href, label, spa }) => (
+              <li key={href}>
                 <a
-                  href={`#${id}`}
+                  href={href}
+                  onClick={spa ? onLinkClick : undefined}
                   className="flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none"
                 >
                   {label}

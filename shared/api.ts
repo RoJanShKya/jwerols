@@ -4,6 +4,69 @@
 // Every error response: { error: "What happened and what to do" }.
 export type ApiError = { error: string }
 
+// Limits used by the API (zod) and by the app's controls.
+export const LIMITS = {
+  pageSize: 48,
+  defaultPageSize: 20,
+  maxPage: 1000,
+  maxPrice: 10_000_000,
+  filterText: 40,
+} as const
+
+// Prices are whole Nepalese rupees (NPR).
+export type ProductSort =
+  "newest" | "popular" | "price-asc" | "price-desc" | "discount"
+
+export const PRODUCT_SORTS: readonly ProductSort[] = [
+  "newest",
+  "popular",
+  "price-asc",
+  "price-desc",
+  "discount",
+]
+
+// GET /api/categories
+export type CategoryItem = {
+  id: string
+  slug: string
+  name: string
+  parentId: string | null
+  // Active products in this category (a parent counts its children's too).
+  productCount: number
+}
+export type CategoriesResponse = { categories: CategoryItem[] }
+
+// A product as shown on a card in a list.
+export type ProductCard = {
+  id: string
+  slug: string
+  name: string
+  price: number
+  // Lower than price when the product is on sale, otherwise null.
+  salePrice: number | null
+  imageUrl: string | null
+  imageAlt: string
+  inStock: boolean
+  categorySlug: string
+}
+
+// GET /api/products?category=&sort=&minPrice=&maxPrice=&material=&color=
+//   &inStock=1&page=&pageSize=
+export type ProductListResponse = {
+  products: ProductCard[]
+  total: number
+  page: number
+  pageSize: number
+  // Values the filters can offer, from the active products in the same
+  // category (not from the current filters).
+  facets: {
+    materials: string[]
+    colors: string[]
+    minPrice: number | null
+    maxPrice: number | null
+  }
+}
+
 // GET /api/health
 export type HealthResponse = {
   ok: true

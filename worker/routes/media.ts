@@ -58,6 +58,43 @@ export function sliceStream(
 
 const notFound = () => new Response("Not found", { status: 404 })
 
+// On Cloudflare the asset reply doesn't always carry a Content-Length header
+// we can read, and a range needs the file's size. The first request for a
+// file in each Worker instance reads it once to measure it (and answers from
+// that copy); every later request streams and never holds the file.
+const knownSizes = new Map<string, number>()
+
+// What a reply is made of: the whole file, or the bytes start..end of it.
+type Source = {
+  size: number
+  whole: () => BodyInit
+  part: (start: number, end: number) => BodyInit
+}
+
+function fromStream(body: ReadableStream<Uint8Array>, size: number): Source {
+  // A fixed-length stream makes the Worker declare the exact size (a plain
+  // stream would be sent chunked, with no Content-Length, which Safari
+  // dislikes for video).
+  const fixed = (length: number, from: ReadableStream<Uint8Array>) => {
+    const { readable, writable } = new FixedLengthStream(length)
+    void from.pipeTo(writable).catch(() => undefined)
+    return readable
+  }
+  return {
+    size,
+    whole: () => fixed(size, body),
+    part: (start, end) => fixed(end - start + 1, sliceStream(body, start, end)),
+  }
+}
+
+function fromBuffer(bytes: ArrayBuffer): Source {
+  return {
+    size: bytes.byteLength,
+    whole: () => bytes,
+    part: (start, end) => bytes.slice(start, end + 1),
+  }
+}
+
 export const media = new Hono<AppEnv>()
 
 media.get("/media/*", async (c) => {
@@ -66,39 +103,42 @@ media.get("/media/*", async (c) => {
   const type = asset.headers.get("Content-Type") ?? ""
   // A missing file would otherwise come back as the app's index.html (the
   // single-page-app fallback) with status 200.
-  if (!asset.ok || !/^(video|image)\//.test(type)) return notFound()
+  if (!asset.ok || !asset.body || !/^(video|image)\//.test(type)) {
+    return notFound()
+  }
+
+  const key = new URL(c.req.url).pathname
+  let size = Number(asset.headers.get("Content-Length"))
+  if (!Number.isFinite(size) || size <= 0) size = knownSizes.get(key) ?? 0
+  let source: Source
+  if (size > 0) {
+    source = fromStream(asset.body, size)
+  } else {
+    source = fromBuffer(await asset.arrayBuffer())
+    knownSizes.set(key, source.size)
+  }
 
   const headers = new Headers({
     "Content-Type": type,
     "Accept-Ranges": "bytes",
     "Cache-Control": "public, max-age=86400",
   })
-  const size = Number(asset.headers.get("Content-Length"))
-  if (!asset.body || !Number.isFinite(size) || size <= 0) {
-    // No length to slice by: send the file whole.
-    return new Response(asset.body, { status: 200, headers })
-  }
-
-  const range = parseRange(c.req.header("Range") ?? null, size)
+  const range = parseRange(c.req.header("Range") ?? null, source.size)
   if (range === "unsatisfiable") {
-    headers.set("Content-Range", `bytes */${size}`)
+    headers.set("Content-Range", `bytes */${source.size}`)
     return new Response(null, { status: 416, headers })
   }
   if (range === null) {
-    headers.set("Content-Length", String(size))
-    const { readable, writable } = new FixedLengthStream(size)
-    void asset.body.pipeTo(writable).catch(() => undefined)
-    return new Response(readable, { status: 200, headers })
+    headers.set("Content-Length", String(source.size))
+    return new Response(source.whole(), { status: 200, headers })
   }
-  const length = range.end - range.start + 1
-  headers.set("Content-Range", `bytes ${range.start}-${range.end}/${size}`)
-  headers.set("Content-Length", String(length))
-  // A fixed-length stream makes the Worker declare the exact size (a plain
-  // stream would be sent chunked, with no Content-Length, which Safari
-  // dislikes for video).
-  const { readable, writable } = new FixedLengthStream(length)
-  void sliceStream(asset.body, range.start, range.end)
-    .pipeTo(writable)
-    .catch(() => undefined)
-  return new Response(readable, { status: 206, headers })
+  headers.set(
+    "Content-Range",
+    `bytes ${range.start}-${range.end}/${source.size}`
+  )
+  headers.set("Content-Length", String(range.end - range.start + 1))
+  return new Response(source.part(range.start, range.end), {
+    status: 206,
+    headers,
+  })
 })

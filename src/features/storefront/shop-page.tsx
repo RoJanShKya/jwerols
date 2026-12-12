@@ -308,7 +308,7 @@ export function ShopPage({ slug }: { slug: string | null }) {
   )
 
   return (
-    <div className="mx-auto max-w-260 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <h1 className="text-2xl font-medium tracking-[-0.02em]">{title}</h1>
       {categories.data && <CategoryChips categories={list} current={current} />}
 

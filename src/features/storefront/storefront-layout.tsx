@@ -42,7 +42,7 @@ function Wordmark({ className }: { className?: string }) {
 function AnnouncementBar() {
   return (
     <div className="bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground">
-      <p className="mx-auto max-w-260 px-4 py-2 text-center text-meta sm:px-6">
+      <p className="mx-auto max-w-7xl px-4 py-2 text-center text-meta sm:px-6 lg:px-10">
         {SHOP_FACTS.announcement}
       </p>
     </div>
@@ -147,7 +147,7 @@ function Header() {
   const links = useNavLinks()
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-260 items-center gap-2 px-4 sm:px-6">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
         <MobileMenu />
         <Wordmark />
         <nav aria-label="Main" className="ml-8 hidden md:block">
@@ -177,7 +177,7 @@ function Header() {
 function Footer() {
   return (
     <footer className="border-t bg-card">
-      <div className="mx-auto grid max-w-260 gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_repeat(3,1fr)] lg:px-10">
         <div>
           <Wordmark />
           <p className="mt-3 max-w-xs text-meta text-muted-foreground">
@@ -196,7 +196,7 @@ function Footer() {
         ))}
       </div>
       <div className="border-t">
-        <p className="mx-auto max-w-260 px-4 py-4 text-meta text-muted-foreground sm:px-6">
+        <p className="mx-auto max-w-7xl px-4 py-4 text-meta text-muted-foreground sm:px-6 lg:px-10">
           © {new Date().getFullYear()} {APP_NAME}
         </p>
       </div>

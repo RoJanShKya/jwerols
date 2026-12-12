@@ -1,4 +1,4 @@
-﻿import { ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
+import { ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
 import type { ProductListResponse } from "@shared/api"
 
 import { Button } from "@/components/ui/button"
@@ -20,26 +20,36 @@ function Hero() {
   return (
     <section className="relative isolate overflow-hidden bg-scrim text-on-scrim">
       <HeroVideo src="/media/hero.mp4" poster="/media/hero-poster.jpg" />
-      {/* Keeps the text readable over any frame of the video. */}
+      {/* Black fading left to right: darkest behind the text, clear on the
+          right so the video still shows. Keeps the text readable over any
+          frame. */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-r from-scrim/80 via-scrim/50 to-scrim/10 max-md:bg-linear-to-t max-md:from-scrim/85 max-md:via-scrim/50 max-md:to-scrim/20"
+        className="absolute inset-0 bg-linear-to-r from-scrim via-scrim/85 to-scrim/25 max-md:via-scrim/90 max-md:to-scrim/55"
       />
-      <div className="relative mx-auto flex min-h-[26rem] max-w-260 flex-col justify-end px-4 py-12 sm:px-6 md:min-h-[34rem] md:justify-center md:py-16">
-        <h1 className="max-w-xl text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.15]">
-          Jewellery and accessories
-        </h1>
-        <p className="mt-4 max-w-md text-reading text-on-scrim/85">
-          Pieces for everyday wear, delivered in Kathmandu Valley.
-        </p>
-        <div className="mt-6">
-          <Button
-            size="lg"
-            className="bg-on-scrim text-scrim hover:bg-on-scrim/90"
-            render={<a href="#categories" />}
-          >
-            Browse categories
-          </Button>
+      <div className="relative mx-auto flex min-h-[max(26rem,calc(100svh-5.75rem))] max-w-7xl flex-col justify-end px-4 pt-12 pb-14 sm:px-6 md:justify-center md:pt-16 md:pb-28 lg:px-10">
+        {/* One group (proximity): heading, sentence and button share a left
+            edge with the logo above. On desktop the group sits slightly above
+            the middle, where the eye rests first; on phones it sits low, near
+            the thumb. */}
+        <div className="max-w-xl">
+          <h1 className="text-4xl/[1.05] font-semibold tracking-[-0.03em] text-balance sm:text-5xl/[1.05] lg:text-6xl/[1.05]">
+            Jewellery and accessories
+          </h1>
+          <p className="mt-5 max-w-sm text-base/7 font-normal text-on-scrim/90 sm:text-lg/8">
+            Pieces for everyday wear, delivered in Kathmandu Valley.
+          </p>
+          <div className="mt-8">
+            {/* Solid white at rest; on hover it flips to a clear outline, the
+              strongest value contrast on a dark photo. */}
+            <Button
+              size="lg"
+              className="border border-transparent bg-on-scrim text-scrim transition-colors duration-200 hover:border-on-scrim hover:bg-scrim/40 hover:text-on-scrim motion-reduce:transition-none max-sm:h-12 max-sm:w-full"
+              render={<a href="#categories" />}
+            >
+              Browse categories
+            </Button>
+          </div>
         </div>
       </div>
     </section>
@@ -54,12 +64,15 @@ const PROMISE_ICONS: Record<(typeof PROMISES)[number]["icon"], LucideIcon> = {
 
 function TrustStrip() {
   return (
-    <section aria-label="Shop promises" className="border-b">
-      <ul className="mx-auto grid max-w-260 gap-4 px-4 py-6 sm:grid-cols-3 sm:px-6">
+    <section aria-label="Shop promises" className="border-b bg-secondary/60">
+      <ul className="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:grid-cols-3 sm:gap-4 sm:px-6 lg:px-10">
         {PROMISES.map(({ icon, title, text }) => {
           const Icon = PROMISE_ICONS[icon]
           return (
-            <li key={title} className="flex items-start gap-3">
+            <li
+              key={title}
+              className="flex items-start gap-3 sm:justify-center"
+            >
               <Icon
                 className="mt-0.5 size-5 shrink-0 text-primary-ink"
                 aria-hidden="true"
@@ -88,7 +101,7 @@ function Categories() {
   return (
     <section
       aria-labelledby="categories"
-      className="mx-auto max-w-260 px-4 py-12 sm:px-6"
+      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10"
     >
       <SectionHeading id="categories">Shop by category</SectionHeading>
       <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
@@ -127,7 +140,7 @@ function ProductRow({
   return (
     <section
       aria-labelledby={id}
-      className="mx-auto max-w-260 px-4 py-10 sm:px-6"
+      className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-10"
     >
       <SectionHeading id={id}>{title}</SectionHeading>
       <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">

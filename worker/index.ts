@@ -8,9 +8,13 @@ import { catalogue } from "./routes/catalogue"
 const app = new Hono<AppEnv>().basePath("/api")
 
 // User data must never be cached by the browser or anything in between.
+// The public catalogue routes opt in to a short cache by setting their own
+// Cache-Control (worker/routes/catalogue.ts); everything else stays no-store.
 app.use("*", async (c, next) => {
   await next()
-  c.res.headers.set("Cache-Control", "private, no-store")
+  if (!c.res.headers.has("Cache-Control")) {
+    c.res.headers.set("Cache-Control", "private, no-store")
+  }
 })
 
 app.get("/health", (c) =>

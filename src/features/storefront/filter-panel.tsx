@@ -64,7 +64,11 @@ function Choices({
 function PriceRange({ facets, filters, onChange }: Props) {
   const [min, setMin] = useState(filters.minPrice?.toString() ?? "")
   const [max, setMax] = useState(filters.maxPrice?.toString() ?? "")
-  const toNumber = (text: string) => (/^\d+$/.test(text) ? Number(text) : null)
+  // "NPR 1,250" and "1 250" both mean 1250.
+  const toNumber = (text: string) => {
+    const digits = text.replace(/npr|[\s,]/gi, "")
+    return /^\d+$/.test(digits) ? Number(digits) : null
+  }
   return (
     <form
       className="flex flex-col gap-2"
@@ -140,7 +144,7 @@ export function FilterPanel(props: Props) {
         </Group>
       )}
       <Group title="Availability">
-        <label className="flex min-h-9 items-center gap-2 text-sm">
+        <label className="flex min-h-9 items-center gap-2 text-sm max-md:min-h-11">
           <input
             type="checkbox"
             className="size-4 accent-primary"

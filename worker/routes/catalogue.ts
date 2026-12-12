@@ -17,6 +17,11 @@ import { HttpError, parseQuery, type AppEnv } from "../http"
 
 export const catalogue = new Hono<AppEnv>()
 
+// Public data, the same for everyone: a short cache keeps repeat visits and
+// the database cheap. Prices and stock are checked again server-side at
+// checkout, so a 30 second delay never decides what someone pays.
+const PUBLIC_CACHE = "public, max-age=30, stale-while-revalidate=120"
+
 // GET /api/categories
 catalogue.get("/categories", async (c) => {
   const { results } = await c.env.DB.prepare(
@@ -35,6 +40,7 @@ catalogue.get("/categories", async (c) => {
     parentId: string | null
     productCount: number
   }>()
+  c.header("Cache-Control", PUBLIC_CACHE)
   return c.json<CategoriesResponse>({ categories: results })
 })
 
@@ -60,6 +66,8 @@ const listQuery = z.object({
   material: text.optional(),
   color: text.optional(),
   inStock: z.literal("1").optional(),
+  // The shop's own groupings, for the home page rows.
+  collection: z.enum(["bestseller", "featured"]).optional(),
   page: whole(LIMITS.maxPage).pipe(z.number().min(1)).default(1),
   pageSize: whole(LIMITS.pageSize)
     .pipe(z.number().min(1))
@@ -123,6 +131,8 @@ catalogue.get("/products", async (c) => {
     params.push(q.color)
   }
   if (q.inStock) where.push("p.stock > 0")
+  if (q.collection === "bestseller") where.push("p.is_bestseller = 1")
+  if (q.collection === "featured") where.push("p.is_featured = 1")
   const whereSql = where.join(" AND ")
   const scopeSql = scope.join(" AND ")
 
@@ -149,15 +159,17 @@ catalogue.get("/products", async (c) => {
       .bind(...params),
     db
       .prepare(
-        `SELECT DISTINCT p.material AS value FROM products p
+        `SELECT MIN(p.material) AS value FROM products p
           WHERE ${scopeSql} AND p.material IS NOT NULL
+          GROUP BY p.material COLLATE NOCASE
           ORDER BY p.material COLLATE NOCASE`
       )
       .bind(...scopeParams),
     db
       .prepare(
-        `SELECT DISTINCT p.color AS value FROM products p
+        `SELECT MIN(p.color) AS value FROM products p
           WHERE ${scopeSql} AND p.color IS NOT NULL
+          GROUP BY p.color COLLATE NOCASE
           ORDER BY p.color COLLATE NOCASE`
       )
       .bind(...scopeParams),
@@ -178,6 +190,7 @@ catalogue.get("/products", async (c) => {
     minPrice: number | null
     maxPrice: number | null
   }
+  c.header("Cache-Control", PUBLIC_CACHE)
   return c.json<ProductListResponse>({
     products,
     total: (count.results[0] as { total: number }).total,

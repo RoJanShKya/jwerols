@@ -129,6 +129,7 @@ describe("GET /api/categories", () => {
   it("lists the shop's categories with counts that include children", async () => {
     const r = await api<CategoriesResponse>(env, "/categories")
     expect(r.status).toBe(200)
+    expect(r.headers.get("Cache-Control")).toContain("public")
     const bySlug = Object.fromEntries(r.body.categories.map((c) => [c.slug, c]))
     expect(bySlug.earrings.productCount).toBe(2) // drafts and archived don't count
     expect(bySlug.jewellery.productCount).toBe(3) // earrings + necklaces
@@ -139,10 +140,12 @@ describe("GET /api/categories", () => {
 })
 
 describe("GET /api/products", () => {
-  it("shows only active products, newest first, uncached", async () => {
+  it("shows only active products, newest first, briefly cacheable", async () => {
     const r = await list()
     expect(r.status).toBe(200)
-    expect(r.headers.get("Cache-Control")).toBe("private, no-store")
+    expect(r.headers.get("Cache-Control")).toBe(
+      "public, max-age=30, stale-while-revalidate=120"
+    )
     expect(slugs(r)).toEqual(["d", "c", "b", "a"])
     expect(r.body.total).toBe(4)
   })
@@ -182,6 +185,26 @@ describe("GET /api/products", () => {
   it("filters by price using the sale price", async () => {
     expect(slugs(await list("?minPrice=600&maxPrice=900"))).toEqual(["b"])
     expect(slugs(await list("?maxPrice=500"))).toEqual(["a"])
+  })
+
+  it("shows the shop's bestsellers and featured products as collections", async () => {
+    expect(slugs(await list("?collection=bestseller"))).toEqual(["b"])
+    expect(slugs(await list("?collection=featured"))).toEqual([])
+    expect((await api<ApiError>(env, "/products?collection=sale")).status).toBe(
+      400
+    )
+  })
+
+  it("lists a material once even if it was typed in different cases", async () => {
+    await env.DB.prepare(
+      `INSERT INTO products (id, slug, sku, name, category_id, price, material, status)
+       VALUES ('id-dup', 'dup', 'SKU-dup', 'Dup', 'rings', 100, 'silver', 'active')`
+    ).run()
+    const r = await list("?category=jewellery")
+    await env.DB.prepare("DELETE FROM products WHERE id = 'id-dup'").run()
+    expect(
+      r.body.facets.materials.filter((m) => m.toLowerCase() === "silver")
+    ).toHaveLength(1)
   })
 
   it("filters by material, colour and availability", async () => {
@@ -229,6 +252,8 @@ describe("GET /api/products", () => {
       const r = await api<ApiError>(env, `/products${query}`)
       expect(r.status, query).toBe(400)
       expect(r.body.error, query).toMatch(/^Check "/)
+      // Errors are never cached.
+      expect(r.headers.get("Cache-Control"), query).toBe("private, no-store")
     }
   })
 

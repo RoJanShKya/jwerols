@@ -1,10 +1,9 @@
-﻿import { useState, type ReactNode } from "react"
-import { Menu, Search, ShoppingBag } from "lucide-react"
+import { useState, type ReactNode } from "react"
+import { Menu, ShoppingBag } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import {
   Sheet,
   SheetContent,
@@ -21,7 +20,7 @@ import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
 // The shop front's frame: an announcement bar, a sticky header with the
-// sections, search, theme and cart, and a footer with the shop's policies.
+// sections, theme and cart, and a footer with the shop's policies.
 // Everything shown here comes from the owner's decisions (data.ts); nothing
 // is invented. No logo yet, so the name is a plain wordmark ({{LOGO}}).
 
@@ -68,6 +67,7 @@ function useNavLinks() {
 
 function MobileMenu() {
   const [open, setOpen] = useState(false)
+  const links = useNavLinks()
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
@@ -89,7 +89,7 @@ function MobileMenu() {
         </SheetHeader>
         <nav aria-label="Main" className="px-2 pb-4">
           <ul className="flex flex-col gap-0.5">
-            {useNavLinks().map(({ href, label, spa }) => (
+            {links.map(({ href, label, spa }) => (
               <li key={href}>
                 <a
                   href={href}
@@ -105,49 +105,6 @@ function MobileMenu() {
             ))}
           </ul>
         </nav>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
-function SearchSheet() {
-  return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Search"
-            className="size-11 md:size-9"
-          >
-            <Search aria-hidden="true" />
-          </Button>
-        }
-      />
-      <SheetContent side="top" className="gap-0">
-        <SheetHeader>
-          <SheetTitle>Search</SheetTitle>
-          <SheetDescription>
-            Search by product or category. Results appear once the catalogue is
-            added.
-          </SheetDescription>
-        </SheetHeader>
-        <form
-          role="search"
-          onSubmit={(event) => event.preventDefault()}
-          className="mx-auto w-full max-w-xl px-4 pb-6"
-        >
-          <label htmlFor="shop-search" className="sr-only">
-            Search the shop
-          </label>
-          <Input
-            id="shop-search"
-            type="search"
-            placeholder="Search earrings, necklaces, ringsâ€¦"
-            autoComplete="off"
-          />
-        </form>
       </SheetContent>
     </Sheet>
   )
@@ -187,6 +144,7 @@ function CartSheet() {
 }
 
 function Header() {
+  const links = useNavLinks()
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-260 items-center gap-2 px-4 sm:px-6">
@@ -194,7 +152,7 @@ function Header() {
         <Wordmark />
         <nav aria-label="Main" className="ml-8 hidden md:block">
           <ul className="flex items-center gap-1">
-            {useNavLinks().map(({ href, label, spa }) => (
+            {links.map(({ href, label, spa }) => (
               <li key={href}>
                 <a
                   href={href}
@@ -208,7 +166,6 @@ function Header() {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <SearchSheet />
           <ThemeMenu className="size-11 md:size-9" />
           <CartSheet />
         </div>
@@ -240,7 +197,7 @@ function Footer() {
       </div>
       <div className="border-t">
         <p className="mx-auto max-w-260 px-4 py-4 text-meta text-muted-foreground sm:px-6">
-          Â© {new Date().getFullYear()} {APP_NAME}
+          © {new Date().getFullYear()} {APP_NAME}
         </p>
       </div>
     </footer>

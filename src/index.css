@@ -27,6 +27,10 @@
   --muted-foreground: oklch(0.52 0.008 262);
   /* Decoration only (· separators, list markers): never for text to read. */
   --subtle-foreground: oklch(0.6 0.008 262);
+  /* Text on top of photos and video: a dark scrim under white text. The same
+     in light and dark mode, because the media doesn't change with the theme. */
+  --scrim: oklch(0.15 0.004 262);
+  --on-scrim: oklch(1 0 0);
   --accent: oklch(0.955 0.004 262); /* BRAND tint */
   --accent-foreground: oklch(0.24 0.004 262); /* BRAND */
   --destructive: oklch(0.53 0.2 27);
@@ -159,6 +163,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
+  --color-scrim: var(--scrim);
+  --color-on-scrim: var(--on-scrim);
   --color-hover: var(--hover);
   --color-selected: var(--selected);
   --color-accent: var(--accent);

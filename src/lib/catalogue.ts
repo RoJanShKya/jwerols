@@ -40,10 +40,15 @@ export function parseFilters(search: string): ShopFilters {
   const params = new URLSearchParams(search)
   const sort = params.get("sort") as ProductSort | null
   const page = whole(params.get("page"), LIMITS.maxPage)
+  let minPrice = whole(params.get("minPrice"), LIMITS.maxPrice)
+  let maxPrice = whole(params.get("maxPrice"), LIMITS.maxPrice)
+  // A hand-edited URL with the range the wrong way round still works.
+  if (minPrice !== null && maxPrice !== null && minPrice > maxPrice)
+    [minPrice, maxPrice] = [maxPrice, minPrice]
   return {
     sort: sort && PRODUCT_SORTS.includes(sort) ? sort : DEFAULT_SORT,
-    minPrice: whole(params.get("minPrice"), LIMITS.maxPrice),
-    maxPrice: whole(params.get("maxPrice"), LIMITS.maxPrice),
+    minPrice,
+    maxPrice,
     material: label(params.get("material")),
     color: label(params.get("color")),
     inStock: params.get("inStock") === "1",

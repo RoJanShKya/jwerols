@@ -210,12 +210,13 @@ function ActiveFilters({
   const chips: { key: string; label: string; clear: Partial<ShopFilters> }[] =
     []
   if (filters.minPrice !== null || filters.maxPrice !== null) {
+    const { minPrice, maxPrice } = filters
     const label =
-      filters.minPrice !== null && filters.maxPrice !== null
-        ? `${formatNpr(filters.minPrice)} to ${formatNpr(filters.maxPrice)}`
-        : filters.minPrice !== null
-          ? `From ${formatNpr(filters.minPrice)}`
-          : `Up to ${formatNpr(filters.maxPrice!)}`
+      minPrice !== null && maxPrice !== null
+        ? `${formatNpr(minPrice)} to ${formatNpr(maxPrice)}`
+        : minPrice !== null
+          ? `From ${formatNpr(minPrice)}`
+          : `Up to ${formatNpr(maxPrice ?? 0)}`
     chips.push({
       key: "price",
       label,
@@ -246,9 +247,9 @@ function ActiveFilters({
             className="max-md:h-10"
             onClick={() => onChange(clear)}
           >
+            <span className="sr-only">Remove filter: </span>
             {label}
             <X aria-hidden="true" />
-            <span className="sr-only">Remove filter</span>
           </Button>
         </li>
       ))}
@@ -420,12 +421,40 @@ export function ShopPage({ slug }: { slug: string | null }) {
                   }
                 />
               )
+            ) : data.products.length === 0 ? (
+              // A page number past the end (an old link, or filters that
+              // shrank the list).
+              <EmptyState
+                icon={SearchX}
+                title="That page doesn't exist"
+                description="There are fewer pages than that."
+                action={
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => update({ page: 1 })}
+                  >
+                    Go to page 1
+                  </Button>
+                }
+              />
             ) : (
               <>
+                {products.error && (
+                  <p role="alert" className="mb-4 text-sm text-destructive">
+                    Couldn't refresh the list, so this may be out of date.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={products.reload}
+                    >
+                      Try again
+                    </button>
+                  </p>
+                )}
                 <ul
                   className={cn(
                     "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4",
-                    "lg:grid-cols-3",
                     products.reloading && "opacity-70 transition-opacity"
                   )}
                 >

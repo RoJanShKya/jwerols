@@ -57,8 +57,6 @@ export const PROMISES = [
 // Anchors on the home page.
 export const SECTION_LINKS = [
   { id: "categories", label: "Categories" },
-  { id: "new-arrivals", label: "New arrivals" },
-  { id: "bestsellers", label: "Bestsellers" },
   { id: "about", label: "About" },
 ] as const
 
@@ -71,6 +69,3 @@ export const CATEGORIES = [
   { name: "Anklets", slug: "anklets" },
   { name: "Accessories", slug: "accessories" },
 ] as const
-
-// Four per row, until the catalogue exists.
-export const PLACEHOLDER_PRODUCTS = [1, 2, 3, 4] as const

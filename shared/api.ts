@@ -51,7 +51,7 @@ export type ProductCard = {
 }
 
 // GET /api/products?category=&sort=&minPrice=&maxPrice=&material=&color=
-//   &inStock=1&page=&pageSize=
+//   &inStock=1&collection=bestseller|featured&page=&pageSize=
 export type ProductListResponse = {
   products: ProductCard[]
   total: number

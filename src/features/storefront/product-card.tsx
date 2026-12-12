@@ -8,7 +8,7 @@ import { formatNpr } from "@/lib/catalogue"
 // shown with the original struck through. It doesn't link anywhere yet: the
 // product page is the next task.
 export function ProductCard({ product }: { product: Product }) {
-  const onSale = product.salePrice !== null
+  const salePrice = product.salePrice
   return (
     <li>
       <div className="relative">
@@ -30,12 +30,10 @@ export function ProductCard({ product }: { product: Product }) {
       </div>
       <p className="mt-3 text-sm font-medium">{product.name}</p>
       <p className="text-meta text-muted-foreground tabular-nums">
-        {onSale ? (
+        {salePrice !== null ? (
           <>
             <span className="sr-only">Sale price </span>
-            <span className="text-foreground">
-              {formatNpr(product.salePrice!)}
-            </span>{" "}
+            <span className="text-foreground">{formatNpr(salePrice)}</span>{" "}
             <span className="sr-only">, was </span>
             <s>{formatNpr(product.price)}</s>
           </>

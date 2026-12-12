@@ -1,42 +1,45 @@
 ﻿import { ShieldCheck, Truck, Undo2, type LucideIcon } from "lucide-react"
+import type { ProductListResponse } from "@shared/api"
 
 import { Button } from "@/components/ui/button"
-import {
-  CATEGORIES,
-  PLACEHOLDER_PRODUCTS,
-  PROMISES,
-} from "@/features/storefront/data"
+import { CATEGORIES, PROMISES } from "@/features/storefront/data"
+import { HeroVideo } from "@/features/storefront/hero-video"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
+import { ProductCard } from "@/features/storefront/product-card"
 import { APP_NAME } from "@/lib/app"
+import { useResource } from "@/lib/resource"
 import { onLinkClick, useDocumentTitle } from "@/lib/route"
 
 // The shop's home page: hero, trust strip, categories, two product rows and a
-// short note about the shop. Products and category tiles are placeholders
-// (no links, no invented data) until the catalogue and the category pages
-// exist. All images share one 4:5 portrait ratio. Policy facts come from
-// data.ts so they are written once.
+// short note about the shop. Category tiles use neutral placeholders until
+// there are photos; the product rows show real products from the API and
+// stay hidden while there are none. All images share one 4:5 portrait ratio.
+// Policy facts come from data.ts so they are written once.
 
 function Hero() {
   return (
-    <section className="bg-secondary">
-      <div className="mx-auto grid max-w-260 items-center gap-8 px-4 py-12 sm:px-6 md:grid-cols-2 md:py-16">
-        <div>
-          <h1 className="text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.15]">
-            Jewellery and accessories
-          </h1>
-          <p className="mt-4 max-w-md text-reading text-muted-foreground">
-            Pieces for everyday wear, delivered in Kathmandu Valley.
-          </p>
-          <div className="mt-6">
-            <Button size="lg" render={<a href="#categories" />}>
-              Browse categories
-            </Button>
-          </div>
-        </div>
-        {/* Shown from tablet up; on phones it would push the shop below the
-            fold. Replace with a real photo. */}
-        <div className="mx-auto hidden w-full md:block">
-          <ImagePlaceholder />
+    <section className="relative isolate overflow-hidden bg-scrim text-on-scrim">
+      <HeroVideo src="/media/hero.mp4" poster="/media/hero-poster.jpg" />
+      {/* Keeps the text readable over any frame of the video. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-r from-scrim/80 via-scrim/50 to-scrim/10 max-md:bg-linear-to-t max-md:from-scrim/85 max-md:via-scrim/50 max-md:to-scrim/20"
+      />
+      <div className="relative mx-auto flex min-h-[26rem] max-w-260 flex-col justify-end px-4 py-12 sm:px-6 md:min-h-[34rem] md:justify-center md:py-16">
+        <h1 className="max-w-xl text-3xl/[1.15] font-medium tracking-[-0.02em] text-balance sm:text-4xl/[1.15]">
+          Jewellery and accessories
+        </h1>
+        <p className="mt-4 max-w-md text-reading text-on-scrim/85">
+          Pieces for everyday wear, delivered in Kathmandu Valley.
+        </p>
+        <div className="mt-6">
+          <Button
+            size="lg"
+            className="bg-on-scrim text-scrim hover:bg-on-scrim/90"
+            render={<a href="#categories" />}
+          >
+            Browse categories
+          </Button>
         </div>
       </div>
     </section>
@@ -108,7 +111,19 @@ function Categories() {
   )
 }
 
-function ProductRow({ id, title }: { id: string; title: string }) {
+// Real products from the API. A row with nothing to show (no products yet,
+// or the request failed) is left out rather than filled with placeholders.
+function ProductRow({
+  id,
+  title,
+  query,
+}: {
+  id: string
+  title: string
+  query: string
+}) {
+  const { data } = useResource<ProductListResponse>(`/api/products?${query}`)
+  if (!data || data.products.length === 0) return null
   return (
     <section
       aria-labelledby={id}
@@ -116,12 +131,8 @@ function ProductRow({ id, title }: { id: string; title: string }) {
     >
       <SectionHeading id={id}>{title}</SectionHeading>
       <ul className="mt-6 grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
-        {PLACEHOLDER_PRODUCTS.map((n) => (
-          <li key={n}>
-            <ImagePlaceholder />
-            <p className="mt-3 text-sm font-medium">Product name</p>
-            <p className="text-meta text-muted-foreground">Price to be added</p>
-          </li>
+        {data.products.map((product) => (
+          <ProductCard key={product.id} product={product} />
         ))}
       </ul>
     </section>
@@ -151,8 +162,16 @@ export function HomePage() {
       <Hero />
       <TrustStrip />
       <Categories />
-      <ProductRow id="new-arrivals" title="New arrivals" />
-      <ProductRow id="bestsellers" title="Bestsellers" />
+      <ProductRow
+        id="new-arrivals"
+        title="New arrivals"
+        query="sort=newest&pageSize=4"
+      />
+      <ProductRow
+        id="bestsellers"
+        title="Bestsellers"
+        query="collection=bestseller&pageSize=4"
+      />
       <About />
     </>
   )

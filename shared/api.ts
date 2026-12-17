@@ -11,13 +11,19 @@ export const LIMITS = {
   maxPage: 1000,
   maxPrice: 10_000_000,
   filterText: 40,
+  // Search: the longest text we read, and how many words of it count.
+  searchText: 80,
+  searchTerms: 6,
+  // Suggestions shown while typing.
+  suggestions: 6,
 } as const
 
 // Prices are whole Nepalese rupees (NPR).
 export type ProductSort =
-  "newest" | "popular" | "price-asc" | "price-desc" | "discount"
+  "relevance" | "newest" | "popular" | "price-asc" | "price-desc" | "discount"
 
 export const PRODUCT_SORTS: readonly ProductSort[] = [
+  "relevance",
   "newest",
   "popular",
   "price-asc",
@@ -50,8 +56,10 @@ export type ProductCard = {
   categorySlug: string
 }
 
-// GET /api/products?category=&sort=&minPrice=&maxPrice=&material=&color=
+// GET /api/products?q=&category=&sort=&minPrice=&maxPrice=&material=&color=
 //   &inStock=1&collection=bestseller|featured&page=&pageSize=
+// With q, only products matching every word are listed, best match first
+// (sort=relevance, the default for a search; it means "newest" without q).
 export type ProductListResponse = {
   products: ProductCard[]
   total: number
@@ -65,6 +73,17 @@ export type ProductListResponse = {
     minPrice: number | null
     maxPrice: number | null
   }
+}
+
+// GET /api/search/suggest?q=: a few quick matches while someone types.
+export type SuggestResponse = {
+  // The words the server searched for (cleaned up from what was typed).
+  terms: string[]
+  products: ProductCard[]
+  // Categories whose name matches, to jump straight to a section.
+  categories: { slug: string; name: string }[]
+  // All matching products, not just the ones listed here.
+  total: number
 }
 
 // The shop's rules that decide what a product page says (the owner's

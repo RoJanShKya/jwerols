@@ -22,6 +22,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
+import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
 import { signOut, useAuth } from "@/lib/auth"
 import { FADE } from "@/lib/motion"
@@ -121,6 +122,10 @@ function MobileMenu() {
             ))}
           </ul>
         </nav>
+        <div className="mt-auto flex items-center justify-between border-t px-4 py-2 sm:hidden">
+          <span className="text-sm text-muted-foreground">Theme</span>
+          <ThemeMenu className="size-11" />
+        </div>
       </SheetContent>
     </Sheet>
   )
@@ -261,7 +266,9 @@ function Header() {
           </ul>
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <ThemeMenu className="size-11 md:size-9" />
+          <SearchButton />
+          {/* Phones are too narrow for four buttons: theme moves into the menu. */}
+          <ThemeMenu className="size-11 max-sm:hidden md:size-9" />
           <AccountMenu />
           <CartSheet />
         </div>

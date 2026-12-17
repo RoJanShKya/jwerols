@@ -12,6 +12,8 @@ export type Route =
   | { name: "home" }
   // The catalogue: /shop (everything) or /shop/:category.
   | { name: "shop"; slug: string | null }
+  // Search results: /search?q=gold+ring (the words live in the query string).
+  | { name: "search" }
   // One product: /product/:slug.
   | { name: "product"; slug: string }
   | { name: "login" }
@@ -22,6 +24,7 @@ export type Route =
 const STATIC: Record<string, Route> = {
   "/": { name: "home" },
   "/shop": { name: "shop", slug: null },
+  "/search": { name: "search" },
   "/login": { name: "login" },
   "/signup": { name: "signup" },
   "/welcome": { name: "welcome" },

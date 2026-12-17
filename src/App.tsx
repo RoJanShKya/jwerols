@@ -18,6 +18,8 @@ function page(route: Route) {
       return <HomePage />
     case "shop":
       return <ShopPage slug={route.slug} />
+    case "search":
+      return <ShopPage slug={null} searching />
     case "product":
       return <ProductPage slug={route.slug} />
     case "login":
@@ -39,6 +41,7 @@ export default function App() {
   if (
     route.name === "home" ||
     route.name === "shop" ||
+    route.name === "search" ||
     route.name === "product" ||
     route.name === "login" ||
     route.name === "signup"

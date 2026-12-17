@@ -1,37 +1,23 @@
 import { useMemo } from "react"
-import { PackageOpen, SearchX, SlidersHorizontal, X } from "lucide-react"
-import {
-  PRODUCT_SORTS,
-  type CategoriesResponse,
-  type CategoryItem,
-  type ProductListResponse,
-  type ProductSort,
+import { Search, X } from "lucide-react"
+import type {
+  CategoriesResponse,
+  CategoryItem,
+  ProductListResponse,
 } from "@shared/api"
 
-import {
-  Delayed,
-  EmptyState,
-  ErrorState,
-  NotFoundPage,
-} from "@/components/states"
+import { EmptyState, NotFoundPage } from "@/components/states"
 import { Button } from "@/components/ui/button"
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet"
 import { FilterPanel } from "@/features/storefront/filter-panel"
-import { ProductCard } from "@/features/storefront/product-card"
-import { isStatus } from "@/lib/api"
+import {
+  ResultsBody,
+  ResultsToolbar,
+} from "@/features/storefront/product-results"
+import { SearchForm } from "@/features/storefront/search-form"
+import { isStatus, type ApiRequestError } from "@/lib/api"
 import {
   NO_FILTERS,
-  SORT_LABELS,
   activeFilterCount,
   filtersToSearch,
   formatNpr,
@@ -43,10 +29,12 @@ import {
 import { useLatest, useResource } from "@/lib/resource"
 import { navigate, onLinkClick, useDocumentTitle, useSearch } from "@/lib/route"
 import { cn } from "@/lib/utils"
-
 // The catalogue: /shop (everything) and /shop/:category. Subcategory links,
 // filters, sorting and numbered pages, all kept in the URL. Products come
 // from /api/products; the page never decides a price or stock itself.
+// The same page shows search results (/search?q=…): the words narrow the
+// products, "Best match" becomes the default sort, and a search box on top
+// changes the words.
 
 function CategoryChips({
   categories,
@@ -98,104 +86,6 @@ function CategoryChips({
           </li>
         ))}
       </ul>
-    </nav>
-  )
-}
-
-function ProductGridSkeleton() {
-  return (
-    <Delayed>
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }, (_, index) => (
-          <li key={index}>
-            <Skeleton className="aspect-[4/5] w-full rounded-xl" />
-            <Skeleton className="mt-3 h-3.5 w-2/3" />
-            <Skeleton className="mt-2 h-3 w-1/3" />
-          </li>
-        ))}
-      </ul>
-    </Delayed>
-  )
-}
-
-// Page numbers: first, last, and two either side of the current one.
-function pageList(page: number, pages: number) {
-  const shown = new Set([
-    1,
-    pages,
-    page - 2,
-    page - 1,
-    page,
-    page + 1,
-    page + 2,
-  ])
-  const numbers = [...shown]
-    .filter((n) => n >= 1 && n <= pages)
-    .sort((a, b) => a - b)
-  const out: (number | "gap")[] = []
-  numbers.forEach((n, index) => {
-    if (index > 0 && n - numbers[index - 1] > 1) out.push("gap")
-    out.push(n)
-  })
-  return out
-}
-
-function Pagination({
-  page,
-  pages,
-  onPage,
-}: {
-  page: number
-  pages: number
-  onPage: (page: number) => void
-}) {
-  if (pages <= 1) return null
-  return (
-    <nav
-      aria-label="Pagination"
-      className="mt-10 flex flex-wrap items-center justify-center gap-2"
-    >
-      <Button
-        variant="outline"
-        size="sm"
-        className="max-md:h-11"
-        disabled={page <= 1}
-        onClick={() => onPage(page - 1)}
-      >
-        Previous
-      </Button>
-      {pageList(page, pages).map((entry, index) =>
-        entry === "gap" ? (
-          <span
-            key={`gap-${index}`}
-            aria-hidden="true"
-            className="px-1 text-muted-foreground"
-          >
-            …
-          </span>
-        ) : (
-          <Button
-            key={entry}
-            variant={entry === page ? "default" : "outline"}
-            size="sm"
-            className="min-w-9 tabular-nums max-md:h-10 max-md:min-w-10"
-            aria-label={`Page ${entry}`}
-            aria-current={entry === page ? "page" : undefined}
-            onClick={() => entry !== page && onPage(entry)}
-          >
-            {entry}
-          </Button>
-        )
-      )}
-      <Button
-        variant="outline"
-        size="sm"
-        className="max-md:h-11"
-        disabled={page >= pages}
-        onClick={() => onPage(page + 1)}
-      >
-        Next
-      </Button>
     </nav>
   )
 }
@@ -267,19 +157,72 @@ function ActiveFilters({
   )
 }
 
-export function ShopPage({ slug }: { slug: string | null }) {
+// What /search shows before any words are typed.
+function SearchPrompt({
+  categories,
+  title,
+}: {
+  categories: CategoryItem[] | undefined
+  title: string
+}) {
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
+      <h1 className="text-2xl font-medium tracking-[-0.02em]">{title}</h1>
+      <SearchForm initial="" />
+      {categories && (
+        <CategoryChips categories={categories} current={undefined} />
+      )}
+      <EmptyState
+        icon={Search}
+        title="What are you looking for?"
+        description="Type a few words, like a material, a colour or a kind of jewellery."
+      />
+    </div>
+  )
+}
+
+// The filters in the address. In the catalogue, search words there mean
+// nothing, so they are ignored.
+function useShopFilters(searching: boolean) {
   const search = useSearch()
-  const filters = useMemo(() => parseFilters(search), [search])
+  return useMemo(() => {
+    if (searching) return parseFilters(search)
+    const params = new URLSearchParams(search)
+    params.delete("q")
+    return parseFilters(params.toString())
+  }, [search, searching])
+}
+
+function pageTitle(
+  searching: boolean,
+  q: string | null,
+  current: CategoryItem | undefined
+) {
+  if (!searching) return current?.name ?? "Shop"
+  return q ? `Results for “${q}”` : "Search"
+}
+
+export function ShopPage({
+  slug,
+  searching = false,
+}: {
+  slug: string | null
+  searching?: boolean
+}) {
+  const filters = useShopFilters(searching)
+  const q = filters.q
   const categories = useResource<CategoriesResponse>("/api/categories")
-  const products = useResource<ProductListResponse>(productsPath(slug, filters))
+  const products = useResource<ProductListResponse>(
+    searching && !q ? null : productsPath(slug, filters)
+  )
   const data = useLatest(products.data)
 
-  const list = categories.data?.categories ?? []
-  const current = slug ? list.find((c) => c.slug === slug) : undefined
+  const list = categories.data?.categories
+  const current = slug ? list?.find((c) => c.slug === slug) : undefined
   const unknownCategory =
     isStatus(products.error, 404) ||
-    (slug !== null && categories.data !== undefined && !current)
-  const title = current?.name ?? "Shop"
+    (slug !== null && list !== undefined && !current)
+  const title = pageTitle(searching, q, current)
   useDocumentTitle(unknownCategory ? "Page not found" : title)
 
   if (unknownCategory) {
@@ -291,18 +234,57 @@ export function ShopPage({ slug }: { slug: string | null }) {
       />
     )
   }
+  if (searching && !q) return <SearchPrompt categories={list} title={title} />
 
+  return (
+    <ShopView
+      slug={slug}
+      searching={searching}
+      filters={filters}
+      title={title}
+      categories={list}
+      current={current}
+      data={data}
+      products={products}
+    />
+  )
+}
+
+// The page itself: heading, filters, toolbar and list.
+function ShopView({
+  slug,
+  searching,
+  filters,
+  title,
+  categories,
+  current,
+  data,
+  products,
+}: {
+  slug: string | null
+  searching: boolean
+  filters: ShopFilters
+  title: string
+  categories: CategoryItem[] | undefined
+  current: CategoryItem | undefined
+  data: ProductListResponse | undefined
+  products: {
+    error: ApiRequestError | undefined
+    reloading: boolean
+    reload: () => void
+  }
+}) {
+  const q = filters.q
   // Filters replace the URL (no new Back step, no jump to the top); a new
   // page is a new step.
   function update(change: Partial<ShopFilters>) {
     const next = { ...filters, ...change, page: change.page ?? 1 }
-    navigate(shopPath(slug) + filtersToSearch(next), {
+    navigate((searching ? "/search" : shopPath(slug)) + filtersToSearch(next), {
       replace: change.page === undefined,
     })
   }
 
   const activeCount = activeFilterCount(filters)
-  const pages = data ? Math.max(1, Math.ceil(data.total / data.pageSize)) : 1
   const panel = data ? (
     <FilterPanel facets={data.facets} filters={filters} onChange={update} />
   ) : (
@@ -317,7 +299,13 @@ export function ShopPage({ slug }: { slug: string | null }) {
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <h1 className="text-2xl font-medium tracking-[-0.02em]">{title}</h1>
-      {categories.data && <CategoryChips categories={list} current={current} />}
+      {searching ? (
+        <SearchForm key={q ?? ""} initial={q ?? ""} />
+      ) : (
+        categories && (
+          <CategoryChips categories={categories} current={current} />
+        )
+      )}
 
       <div className="mt-6 grid gap-8 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <aside aria-label="Filters" className="hidden lg:block">
@@ -325,157 +313,32 @@ export function ShopPage({ slug }: { slug: string | null }) {
         </aside>
 
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <Sheet>
-                <SheetTrigger
-                  render={
-                    <Button variant="outline" className="h-10 lg:hidden">
-                      <SlidersHorizontal aria-hidden="true" />
-                      Filters{activeCount > 0 ? ` (${activeCount})` : ""}
-                    </Button>
-                  }
-                />
-                <SheetContent side="left" className="w-[min(22rem,90vw)] gap-0">
-                  <SheetHeader>
-                    <SheetTitle>Filters</SheetTitle>
-                    <SheetDescription className="sr-only">
-                      Narrow the products by price, material, colour and
-                      availability.
-                    </SheetDescription>
-                  </SheetHeader>
-                  <div className="overflow-y-auto px-4 pb-4">{panel}</div>
-                  <div className="mt-auto border-t p-4">
-                    <SheetClose render={<Button className="h-11 w-full" />}>
-                      {data ? `Show ${data.total} products` : "Show products"}
-                    </SheetClose>
-                  </div>
-                </SheetContent>
-              </Sheet>
-              <p
-                role="status"
-                className="text-meta text-muted-foreground tabular-nums"
-              >
-                {data
-                  ? `${data.total} ${data.total === 1 ? "product" : "products"}`
-                  : ""}
-              </p>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Sort by</span>
-              <NativeSelect
-                value={filters.sort}
-                onChange={(event) =>
-                  update({ sort: event.target.value as ProductSort })
-                }
-              >
-                {PRODUCT_SORTS.map((sort) => (
-                  <NativeSelectOption key={sort} value={sort}>
-                    {SORT_LABELS[sort]}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </label>
-          </div>
-
+          <ResultsToolbar
+            panel={panel}
+            data={data}
+            noun={searching ? "result" : "product"}
+            activeCount={activeCount}
+            sort={filters.sort}
+            hasQuery={q !== null}
+            onSort={(sort) => update({ sort })}
+          />
           {activeCount > 0 && (
             <div className="mt-4">
               <ActiveFilters filters={filters} onChange={update} />
             </div>
           )}
-
           <div className="mt-6" aria-busy={products.reloading}>
-            {products.error && !data ? (
-              <ErrorState
-                title="Couldn't load the products"
-                error={products.error}
-                onRetry={products.reload}
-              />
-            ) : !data ? (
-              <ProductGridSkeleton />
-            ) : data.total === 0 ? (
-              activeCount > 0 ? (
-                <EmptyState
-                  icon={SearchX}
-                  title="No products match these filters"
-                  description="Try removing a filter."
-                  action={
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => update({ ...NO_FILTERS })}
-                    >
-                      Clear all filters
-                    </Button>
-                  }
-                />
-              ) : (
-                <EmptyState
-                  icon={PackageOpen}
-                  title="No products here yet"
-                  description="We're adding products. Please check back soon."
-                  action={
-                    slug ? (
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        nativeButton={false}
-                        render={<a href="/shop" onClick={onLinkClick} />}
-                      >
-                        See the whole shop
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )
-            ) : data.products.length === 0 ? (
-              // A page number past the end (an old link, or filters that
-              // shrank the list).
-              <EmptyState
-                icon={SearchX}
-                title="That page doesn't exist"
-                description="There are fewer pages than that."
-                action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => update({ page: 1 })}
-                  >
-                    Go to page 1
-                  </Button>
-                }
-              />
-            ) : (
-              <>
-                {products.error && (
-                  <p role="alert" className="mb-4 text-sm text-destructive">
-                    Couldn't refresh the list, so this may be out of date.{" "}
-                    <button
-                      type="button"
-                      className="underline"
-                      onClick={products.reload}
-                    >
-                      Try again
-                    </button>
-                  </p>
-                )}
-                <ul
-                  className={cn(
-                    "grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 xl:grid-cols-4",
-                    products.reloading && "opacity-70 transition-opacity"
-                  )}
-                >
-                  {data.products.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </ul>
-                <Pagination
-                  page={data.page}
-                  pages={pages}
-                  onPage={(page) => update({ page })}
-                />
-              </>
-            )}
+            <ResultsBody
+              data={data}
+              error={products.error}
+              reloading={products.reloading}
+              onReload={products.reload}
+              activeCount={activeCount}
+              searching={searching}
+              q={q}
+              inCategory={slug !== null}
+              onUpdate={update}
+            />
           </div>
         </div>
       </div>

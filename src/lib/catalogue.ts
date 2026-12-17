@@ -6,6 +6,8 @@ import { LIMITS, PRODUCT_SORTS, type ProductSort } from "@shared/api"
 // API request.
 
 export type ShopFilters = {
+  // What was searched for (the /search page), or null in the catalogue.
+  q: string | null
   sort: ProductSort
   minPrice: number | null
   maxPrice: number | null
@@ -15,9 +17,13 @@ export type ShopFilters = {
   page: number
 }
 
-export const DEFAULT_SORT: ProductSort = "newest"
+// Best match first for a search, newest first otherwise.
+export function defaultSort(q: string | null): ProductSort {
+  return q ? "relevance" : "newest"
+}
 
 export const SORT_LABELS: Record<ProductSort, string> = {
+  relevance: "Best match",
   newest: "Newest",
   popular: "Popular",
   "price-asc": "Price: low to high",
@@ -36,8 +42,19 @@ function label(value: string | null): string | null {
   return text ? text.slice(0, LIMITS.filterText) : null
 }
 
+// Words typed in the search box: spaces tidied, cut at the length the API reads.
+export function cleanQuery(value: string | null): string | null {
+  const text = value
+    ?.replace(/\s+/g, " ")
+    .trim()
+    .slice(0, LIMITS.searchText)
+    .trim()
+  return text ? text : null
+}
+
 export function parseFilters(search: string): ShopFilters {
   const params = new URLSearchParams(search)
+  const q = cleanQuery(params.get("q"))
   const sort = params.get("sort") as ProductSort | null
   const page = whole(params.get("page"), LIMITS.maxPage)
   let minPrice = whole(params.get("minPrice"), LIMITS.maxPrice)
@@ -46,7 +63,12 @@ export function parseFilters(search: string): ShopFilters {
   if (minPrice !== null && maxPrice !== null && minPrice > maxPrice)
     [minPrice, maxPrice] = [maxPrice, minPrice]
   return {
-    sort: sort && PRODUCT_SORTS.includes(sort) ? sort : DEFAULT_SORT,
+    q,
+    // "Best match" only means something when there is a search.
+    sort:
+      sort && PRODUCT_SORTS.includes(sort) && (q || sort !== "relevance")
+        ? sort
+        : defaultSort(q),
     minPrice,
     maxPrice,
     material: label(params.get("material")),
@@ -59,7 +81,8 @@ export function parseFilters(search: string): ShopFilters {
 // Only what differs from the defaults, so URLs stay short.
 export function filtersToSearch(filters: ShopFilters): string {
   const params = new URLSearchParams()
-  if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort)
+  if (filters.q) params.set("q", filters.q)
+  if (filters.sort !== defaultSort(filters.q)) params.set("sort", filters.sort)
   if (filters.minPrice !== null)
     params.set("minPrice", String(filters.minPrice))
   if (filters.maxPrice !== null)
@@ -81,6 +104,10 @@ export function productsPath(slug: string | null, filters: ShopFilters) {
 
 export function shopPath(slug: string | null) {
   return slug ? `/shop/${slug}` : "/shop"
+}
+
+export function searchPath(q: string) {
+  return `/search?${new URLSearchParams({ q })}`
 }
 
 // How many filters (not sort or page) are switched on.

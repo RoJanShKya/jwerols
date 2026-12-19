@@ -109,6 +109,7 @@ export function SearchButton() {
           setWanted(true)
           setOpen(true)
         }}
+        data-slide-skip="true"
         className="size-11 md:h-9 md:w-48 md:justify-start md:gap-2 md:border md:border-border md:px-2.5 md:font-normal md:text-muted-foreground md:hover:text-foreground lg:w-60"
       >
         <Search aria-hidden="true" />

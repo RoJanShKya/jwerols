@@ -23,6 +23,11 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
+import {
+  SLIDE_ITEM,
+  SlideHighlight,
+  SlidingNav,
+} from "@/features/storefront/sliding-nav"
 import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
 import { signOut, useAuth } from "@/lib/auth"
@@ -94,7 +99,7 @@ function MobileMenu() {
             variant="ghost"
             size="icon"
             aria-label="Open menu"
-            className="-ml-2 size-11 md:hidden"
+            className={cn("-ml-2 size-11 md:hidden", SLIDE_ITEM)}
           >
             <Menu aria-hidden="true" />
           </Button>
@@ -106,22 +111,14 @@ function MobileMenu() {
           <SheetDescription className="sr-only">Sections</SheetDescription>
         </SheetHeader>
         <nav aria-label="Main" className="px-2 pb-4">
-          <ul className="flex flex-col gap-0.5">
-            {links.map(({ href, label, spa }) => (
-              <li key={href}>
-                <a
-                  href={href}
-                  onClick={(event) => {
-                    if (spa) onLinkClick(event)
-                    setOpen(false)
-                  }}
-                  className="flex h-11 items-center rounded-lg px-3 text-sm outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SlideHighlight>
+            <SlidingNav
+              links={links}
+              onNavigate={() => setOpen(false)}
+              className="flex flex-col gap-0.5"
+              linkClassName="h-11"
+            />
+          </SlideHighlight>
         </nav>
         <div className="mt-auto flex items-center justify-between border-t px-4 py-2 sm:hidden">
           <span className="text-sm text-muted-foreground">Theme</span>
@@ -141,7 +138,7 @@ function CartSheet() {
             variant="ghost"
             size="icon"
             aria-label="Cart, 0 items"
-            className="size-11 md:size-9"
+            className={cn("size-11 md:size-9", SLIDE_ITEM)}
           >
             <ShoppingBag aria-hidden="true" />
           </Button>
@@ -189,7 +186,11 @@ function AccountMenu() {
         onClick={onLinkClick}
         aria-label="Log in"
         title="Log in"
-        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), size)}
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon" }),
+          size,
+          SLIDE_ITEM
+        )}
       >
         <User aria-hidden="true" />
       </a>
@@ -214,7 +215,7 @@ function AccountMenu() {
             size="icon"
             aria-label="Account"
             title="Account"
-            className={size}
+            className={cn(size, SLIDE_ITEM)}
           >
             <User aria-hidden="true" />
           </Button>
@@ -245,33 +246,30 @@ function Header() {
   const links = useNavLinks()
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
+      <SlideHighlight className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
         <MobileMenu />
-        {/* Tall enough to tap on a phone (44px), as the other header buttons. */}
-        <Wordmark className="inline-flex min-h-11 items-center md:min-h-0" />
+        {/* Tall enough to tap on a phone (44px), as the other header buttons.
+            The logo is the one link that gets no highlight. */}
+        <span data-slide-skip className="contents">
+          <Wordmark className="inline-flex min-h-11 items-center md:min-h-0" />
+        </span>
         <nav aria-label="Main" className="ml-8 hidden md:block">
-          <ul className="flex items-center gap-1">
-            {links.map(({ href, label, spa }) => (
-              <li key={href}>
-                <a
-                  href={href}
-                  onClick={spa ? onLinkClick : undefined}
-                  className="flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SlidingNav
+            links={links}
+            className="flex items-center gap-1"
+            linkClassName="h-9 text-muted-foreground"
+          />
         </nav>
         <div className="ml-auto flex items-center gap-1">
           <SearchButton />
           {/* Phones are too narrow for four buttons: theme moves into the menu. */}
-          <ThemeMenu className="size-11 max-sm:hidden md:size-9" />
+          <ThemeMenu
+            className={cn("size-11 max-sm:hidden md:size-9", SLIDE_ITEM)}
+          />
           <AccountMenu />
           <CartSheet />
         </div>
-      </div>
+      </SlideHighlight>
     </header>
   )
 }

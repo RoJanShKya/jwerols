@@ -32,6 +32,8 @@ Fill in the rows the app uses; delete the rest. "Owner" means the owner approves
 | `ANTHROPIC_API_KEY` | Secret | Claude API; AI features degrade without it | own dev key, low spend limit | `""` | own key | own key, spend limit set |
 | `RESEND_API_KEY` (or the mail provider's) | Secret | Sending email | empty (log instead) | `""` | empty or own key | own key |
 | Signing keys (e.g. `SESSION_SECRET`) | Secret | Signing tokens or cookies, if the auth design needs one | any random value | fixed test value | own value | own value, rotated on leak |
+| `GOOGLE_CLIENT_ID` | Secret (public value, kept with the secret for simplicity) | Sign in with Google: the OAuth client id. Both Google values missing = the button is hidden | from Google Cloud Console | `test-client-id...` | none | own value |
+| `GOOGLE_CLIENT_SECRET` | Secret | Sign in with Google: the OAuth client secret. Never in chat, screenshots or logs | from Google Cloud Console | `test-client-secret` | none | `npx wrangler secret put GOOGLE_CLIENT_SECRET` |
 | `CLOUDFLARE_API_TOKEN` | GitHub secret | CI deploy only, when the owner turns it on (scoped to "Edit Cloudflare Workers" on one account; [`DEPLOY_AND_CI.md` §1](./DEPLOY_AND_CI.md#1-ci-with-github-actions)) | none | none | GitHub environment `demo` | GitHub environment `production` |
 | `CLOUDFLARE_ACCOUNT_ID` | GitHub secret or var | CI deploy only | none | none | as production | the account id |
 

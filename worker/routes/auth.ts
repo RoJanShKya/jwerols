@@ -8,6 +8,7 @@ import {
   type MeResponse,
 } from "../../shared/api"
 import { endSession, sessionUser, startSession } from "../auth"
+import { finishLink } from "../google-link"
 import { HttpError, parseBody, type AppEnv } from "../http"
 import { hashPassword, hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, ipKey, tooMany } from "../rate-limit"
@@ -177,8 +178,11 @@ auth.post("/auth/login", async (c) => {
   // over, creating a session each time, without ever being slowed down.
   await forgetAttempts(db, emailKey)
   await startSession(c, user.id)
+  // A Google account may be waiting for exactly this login (google-link.ts).
+  const googleLinked = await finishLink(c, user)
   return c.json<AuthResponse>({
     user: { id: user.id, name: user.name, email: user.email },
+    ...(googleLinked ? { googleLinked } : {}),
   })
 })
 

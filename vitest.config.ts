@@ -14,6 +14,8 @@ export default defineConfig({
         // local .dev.vars (it's gitignored; these values override it).
         bindings: {
           ENVIRONMENT: "test",
+          GOOGLE_CLIENT_ID: "test-client-id.apps.googleusercontent.com",
+          GOOGLE_CLIENT_SECRET: "test-client-secret",
           TEST_MIGRATIONS: await readD1Migrations("./migrations"),
         },
       },

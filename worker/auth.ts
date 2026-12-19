@@ -18,7 +18,7 @@ const SESSION_MS = 30 * 24 * 60 * 60 * 1000
 const REFRESH_MS = 24 * 60 * 60 * 1000
 
 /** Secure everywhere except plain http://localhost in development. */
-function secureCookie(c: Context<AppEnv>) {
+export function secureCookie(c: Context<AppEnv>) {
   const url = new URL(c.req.url)
   const local = url.hostname === "localhost" || url.hostname === "127.0.0.1"
   return !(

@@ -3,11 +3,19 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react"
 import { FormAlert, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { AUTH_LIMITS } from "@shared/api"
+import { GoogleSignIn } from "@/features/auth/google-sign-in"
 import { PROMISES } from "@/features/storefront/data"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { ApiRequestError, errorMessage } from "@/lib/api"
 import { APP_NAME } from "@/lib/app"
-import { safeNext, signIn, signUp, useAuth } from "@/lib/auth"
+import {
+  googleErrorMessage,
+  safeNext,
+  signIn,
+  signUp,
+  useAuth,
+  withoutGoogleError,
+} from "@/lib/auth"
 import { ENTER } from "@/lib/motion"
 import { notify } from "@/lib/notify"
 import { navigate, onLinkClick, useDocumentTitle, useSearch } from "@/lib/route"
@@ -115,6 +123,13 @@ function failureMessage(error: unknown) {
   }
   return errorMessage(error)
 }
+// What went wrong with Google sign-in, if the server sent the person back
+// with a reason in the address.
+function GoogleResult({ search }: { search: string }) {
+  const message = googleErrorMessage(search)
+  return message ? <FormAlert className="mb-5">{message}</FormAlert> : null
+}
+
 const looksLikeEmail = (value: string) => /^\S+@\S+\.\S+$/.test(value.trim())
 
 export function LoginPage() {
@@ -142,8 +157,13 @@ export function LoginPage() {
     }
     setPending(true)
     try {
-      await signIn(email, password)
-      notify("Signed in")
+      const googleLinked = await signIn(email, password)
+      notify(
+        googleLinked ? "Google connected" : "Signed in",
+        googleLinked
+          ? { description: "Next time you can use Continue with Google." }
+          : undefined
+      )
     } catch (error) {
       setFailure(failureMessage(error))
     } finally {
@@ -160,7 +180,7 @@ export function LoginPage() {
         <>
           New here?{" "}
           <a
-            href={`/signup${search}`}
+            href={`/signup${withoutGoogleError(search)}`}
             onClick={onLinkClick}
             className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
@@ -169,6 +189,8 @@ export function LoginPage() {
         </>
       }
     >
+      <GoogleResult search={search} />
+      <GoogleSignIn next={next} />
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <FormField
           id="login-email"
@@ -255,7 +277,7 @@ export function SignupPage() {
         <>
           Already have an account?{" "}
           <a
-            href={`/login${search}`}
+            href={`/login${withoutGoogleError(search)}`}
             onClick={onLinkClick}
             className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
           >
@@ -264,6 +286,8 @@ export function SignupPage() {
         </>
       }
     >
+      <GoogleResult search={search} />
+      <GoogleSignIn next={next} />
       <form onSubmit={submit} noValidate className="flex flex-col gap-5">
         <FormField
           id="signup-name"

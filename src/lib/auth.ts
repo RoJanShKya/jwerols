@@ -1,4 +1,4 @@
-import type { AuthResponse, MeResponse } from "@shared/api"
+import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
 
 import { post } from "@/lib/api"
 import { setResource, useResource } from "@/lib/resource"
@@ -20,11 +20,13 @@ export function useAuth() {
 }
 
 export async function signIn(email: string, password: string) {
-  const { user } = await post<AuthResponse>("/api/auth/login", {
+  const { user, googleLinked } = await post<AuthResponse>("/api/auth/login", {
     email,
     password,
   })
   setResource<MeResponse>(ME, { user })
+  // True when this login also connected a Google account that was waiting.
+  return googleLinked === true
 }
 
 export async function signUp(name: string, email: string, password: string) {
@@ -44,7 +46,11 @@ export async function signOut() {
 // Where to go after signing in: the page the person came from, but only a
 // path on this site (never another address).
 export function safeNext(search: string) {
-  const next = new URLSearchParams(search).get("next")
+  return sanitizeNext(new URLSearchParams(search).get("next"))
+}
+
+// A same-site path, or "/" for anything else.
+function sanitizeNext(next: string | null) {
   // Only "/something": not "//other.site", "/\other.site" or a full address.
   if (!next || !/^\/(?![/\\])/.test(next)) return "/"
   try {
@@ -57,4 +63,34 @@ export function safeNext(search: string) {
   } catch {
     return "/"
   }
+}
+
+// Why "Continue with Google" sent the person back here (/login?google=...,
+// set by worker/routes/google.ts). Each one says what happened and what to
+// do next; anything unknown shows nothing.
+const GOOGLE_MESSAGES: Record<(typeof GOOGLE_ERRORS)[number], string> = {
+  denied: "Google sign-in was cancelled. Try again, or use your email.",
+  expired: "That Google sign-in took too long or was already used. Try again.",
+  failed:
+    "We couldn't sign you in with Google. Try again, or use your email and password.",
+  unverified:
+    "Google says that email address isn't verified, so we can't use it. Verify it with Google, or sign up with your email.",
+  link: "That email already has an account. Log in with your password and we'll connect Google to it.",
+  busy: "Too many attempts. Wait a few minutes and try again.",
+  unavailable:
+    "Google sign-in isn't available right now. Use your email and password.",
+}
+
+export function googleErrorMessage(search: string) {
+  const code = new URLSearchParams(search).get("google")
+  const known = GOOGLE_ERRORS.find((error) => error === code)
+  return known ? GOOGLE_MESSAGES[known] : null
+}
+
+/** The query string without the Google error, for links to the other page. */
+export function withoutGoogleError(search: string) {
+  const params = new URLSearchParams(search)
+  params.delete("google")
+  const rest = params.toString()
+  return rest ? `?${rest}` : ""
 }

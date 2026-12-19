@@ -7,6 +7,7 @@ import {
 
 import { Delayed, EmptyState, ErrorState } from "@/components/states"
 import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import {
@@ -29,6 +30,10 @@ import { cn } from "@/lib/utils"
 // list itself with each of its empty and error states.
 
 type Update = (change: Partial<ShopFilters>) => void
+
+// "1 product", "12 products".
+const plural = (count: number, noun: string) =>
+  `${count} ${count === 1 ? noun : `${noun}s`}`
 export function ProductGridSkeleton() {
   return (
     <Delayed>
@@ -85,9 +90,9 @@ export function Pagination({
       <Button
         variant="outline"
         size="sm"
-        className="max-md:h-11"
-        disabled={page <= 1}
-        onClick={() => onPage(page - 1)}
+        aria-disabled={page <= 1}
+        className="aria-disabled:opacity-50 max-md:h-11"
+        onClick={() => page > 1 && onPage(page - 1)}
       >
         Previous
       </Button>
@@ -117,9 +122,9 @@ export function Pagination({
       <Button
         variant="outline"
         size="sm"
-        className="max-md:h-11"
-        disabled={page >= pages}
-        onClick={() => onPage(page + 1)}
+        aria-disabled={page >= pages}
+        className="aria-disabled:opacity-50 max-md:h-11"
+        onClick={() => page < pages && onPage(page + 1)}
       >
         Next
       </Button>
@@ -150,7 +155,7 @@ export function ResultsToolbar({
         <Sheet>
           <SheetTrigger
             render={
-              <Button variant="outline" className="h-10 lg:hidden">
+              <Button variant="outline" className="h-11 md:h-10 lg:hidden">
                 <SlidersHorizontal aria-hidden="true" />
                 Filters{activeCount > 0 ? ` (${activeCount})` : ""}
               </Button>
@@ -166,7 +171,7 @@ export function ResultsToolbar({
             <div className="overflow-y-auto px-4 pb-4">{panel}</div>
             <div className="mt-auto border-t p-4">
               <SheetClose render={<Button className="h-11 w-full" />}>
-                {data ? `Show ${data.total} ${noun}s` : `Show ${noun}s`}
+                {data ? `Show ${plural(data.total, noun)}` : `Show ${noun}s`}
               </SheetClose>
             </div>
           </SheetContent>
@@ -175,7 +180,7 @@ export function ResultsToolbar({
           role="status"
           className="text-meta text-muted-foreground tabular-nums"
         >
-          {data ? `${data.total} ${data.total === 1 ? noun : `${noun}s`}` : ""}
+          {data ? plural(data.total, noun) : ""}
         </p>
       </div>
       <label className="flex items-center gap-2 text-sm">
@@ -199,14 +204,13 @@ export function ResultsToolbar({
 
 function LinkButton({ href, children }: { href: string; children: string }) {
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      nativeButton={false}
-      render={<a href={href} onClick={onLinkClick} />}
+    <a
+      href={href}
+      onClick={onLinkClick}
+      className={buttonVariants({ variant: "outline", size: "sm" })}
     >
       {children}
-    </Button>
+    </a>
   )
 }
 

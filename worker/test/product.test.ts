@@ -135,6 +135,8 @@ describe("GET /api/products/:slug", () => {
       "/stud-1.jpg",
       "/stud-2.jpg",
     ])
+    // Each photo has its own id; the page uses it as the list key.
+    expect(r.body.images.map((i) => i.id)).toEqual(["img-1", "img-2"])
   })
 
   it("says how many are left only when one to three are", async () => {

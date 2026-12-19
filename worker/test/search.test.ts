@@ -63,6 +63,14 @@ const SEEDS: Seed[] = [
     created: "2026-01-04T00:00:00Z",
   },
   {
+    slug: "bali",
+    name: "चाँदी की बाली",
+    category: "earrings",
+    price: 700,
+    stock: 2,
+    created: "2026-01-06T00:00:00Z",
+  },
+  {
     slug: "secret",
     name: "Silver Secret",
     category: "earrings",
@@ -127,6 +135,19 @@ describe("parseTerms", () => {
     expect(parseTerms("a b jewelry")).toEqual(["jewellery"])
   })
 
+  it("keeps words in Devanagari whole, vowel signs included", () => {
+    expect(parseTerms("चाँदी की बाली")).toEqual(["चाँदी", "की", "बाली"])
+  })
+
+  it("leaves words that only look plural alone", () => {
+    expect(parseTerms("this plus glass chains")).toEqual([
+      "this",
+      "plus",
+      "glass",
+      "chain",
+    ])
+  })
+
   it("keeps at most six words and only letters and digits", () => {
     expect(parseTerms("aa bb cc dd ee ff gg hh")).toHaveLength(6)
     expect(parseTerms(`x"; DROP TABLE products; -- 50% _off\\`)).toEqual([
@@ -158,6 +179,13 @@ describe("GET /api/search/suggest", () => {
     // the material match, then the description match. The draft is never shown.
     expect(slugs(r.body)).toEqual(["silver-stud", "silver-drop", "moon", "sun"])
     expect(r.body.total).toBe(4)
+  })
+
+  it("finds a product by its Nepali name", async () => {
+    for (const q of ["बाली", "चाँदी", "चाँदी बाली"]) {
+      const r = await suggest(q)
+      expect(slugs(r.body), q).toEqual(["bali"])
+    }
   })
 
   it("needs every word to match", async () => {
@@ -251,7 +279,23 @@ describe("GET /api/products?q=", () => {
     const plain = await list("")
     const relevance = await list("sort=relevance")
     expect(slugs(relevance.body)).toEqual(slugs(plain.body))
-    expect(slugs(plain.body)[0]).toBe("sun")
+    expect(slugs(plain.body)[0]).toBe("bali")
+  })
+
+  it("stays under D1's 100 bound values with six words and every filter", async () => {
+    const r = await list(
+      "q=silver+stud+earring+drop+moon+pendant&category=earrings&minPrice=1&maxPrice=9999&material=Silver&color=Silver&inStock=1&page=2&pageSize=5"
+    )
+    expect(r.status).toBe(200)
+    expect(r.body.total).toBe(0)
+  })
+
+  it("pages through search results", async () => {
+    const first = await list("q=silver&pageSize=2&page=1")
+    const second = await list("q=silver&pageSize=2&page=2")
+    expect(first.body.total).toBe(4)
+    expect(slugs(first.body)).toEqual(["silver-stud", "silver-drop"])
+    expect(slugs(second.body)).toEqual(["moon", "sun"])
   })
 
   it("finds nothing, without an error, for unusable words", async () => {

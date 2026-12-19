@@ -5,14 +5,19 @@ import { LIMITS } from "@shared/api"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cleanQuery, searchPath } from "@/lib/catalogue"
-import { rememberSearch } from "@/lib/search"
 import { navigate } from "@/lib/route"
 
 // The search box at the top of the results page, so the words can be changed
-// without going back. Enter or the button searches. Put `key={q}` on it so it
-// shows the new words after Back or Forward.
+// without going back. Enter or the button searches. It shows the words in the
+// address, also after Back or Forward, without being rebuilt, so the cursor
+// stays in the box while someone refines.
 export function SearchForm({ initial }: { initial: string }) {
   const [value, setValue] = useState(initial)
+  const [seen, setSeen] = useState(initial)
+  if (seen !== initial) {
+    setSeen(initial)
+    setValue(initial)
+  }
   const input = useRef<HTMLInputElement>(null)
   return (
     <form
@@ -23,7 +28,6 @@ export function SearchForm({ initial }: { initial: string }) {
         const q = cleanQuery(value)
         // Nothing typed: keep the cursor where the words go.
         if (!q) return input.current?.focus()
-        rememberSearch(q)
         navigate(searchPath(q))
       }}
     >

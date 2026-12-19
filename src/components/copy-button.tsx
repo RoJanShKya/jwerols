@@ -3,21 +3,8 @@ import { cn } from "@/lib/utils"
 import { Check, Copy } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { announce } from "@/components/live-region"
-import { notify } from "@/lib/notify"
-
-export async function copyText(text: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    return true
-  } catch {
-    notify("Couldn't copy", {
-      type: "error",
-      description: "Select the text and copy it instead.",
-    })
-    return false
-  }
-}
+import { announce } from "@/lib/announce"
+import { copyText } from "@/lib/copy-text"
 
 // Swaps to a green tick and "Copied" for about 1.6 s, announced politely.
 export function CopyButton({

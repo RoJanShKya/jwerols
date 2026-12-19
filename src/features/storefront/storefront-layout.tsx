@@ -4,6 +4,7 @@ import { LogOut, Menu, ShoppingBag, User } from "lucide-react"
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
 import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -183,17 +184,15 @@ function AccountMenu() {
         ? ""
         : `?next=${encodeURIComponent(here)}`
     return (
-      <Button
-        variant="ghost"
-        size="icon"
+      <a
+        href={`/login${returnTo}`}
+        onClick={onLinkClick}
         aria-label="Log in"
         title="Log in"
-        className={size}
-        nativeButton={false}
-        render={<a href={`/login${returnTo}`} onClick={onLinkClick} />}
+        className={cn(buttonVariants({ variant: "ghost", size: "icon" }), size)}
       >
         <User aria-hidden="true" />
-      </Button>
+      </a>
     )
   }
 

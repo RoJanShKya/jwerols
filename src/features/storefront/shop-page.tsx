@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useEffect, useMemo } from "react"
 import { Search, X } from "lucide-react"
 import type {
   CategoriesResponse,
@@ -27,6 +27,7 @@ import {
   type ShopFilters,
 } from "@/lib/catalogue"
 import { useLatest, useResource } from "@/lib/resource"
+import { rememberSearch } from "@/lib/search"
 import { navigate, onLinkClick, useDocumentTitle, useSearch } from "@/lib/route"
 import { cn } from "@/lib/utils"
 // The catalogue: /shop (everything) and /shop/:category. Subcategory links,
@@ -202,12 +203,30 @@ function pageTitle(
   return q ? `Results for “${q}”` : "Search"
 }
 
+// Each section (and search) starts from a clean slate: the list kept on screen
+// while a new one loads must never be another section's products.
 export function ShopPage({
   slug,
   searching = false,
 }: {
   slug: string | null
   searching?: boolean
+}) {
+  return (
+    <ShopContent
+      key={`${searching ? "search" : "shop"}:${slug ?? ""}`}
+      slug={slug}
+      searching={searching}
+    />
+  )
+}
+
+function ShopContent({
+  slug,
+  searching,
+}: {
+  slug: string | null
+  searching: boolean
 }) {
   const filters = useShopFilters(searching)
   const q = filters.q
@@ -216,6 +235,12 @@ export function ShopPage({
     searching && !q ? null : productsPath(slug, filters)
   )
   const data = useLatest(products.data)
+
+  // A search is worth remembering once it has found something (not a typo).
+  const found = products.data?.total ?? 0
+  useEffect(() => {
+    if (searching && q && found > 0) rememberSearch(q)
+  }, [searching, q, found])
 
   const list = categories.data?.categories
   const current = slug ? list?.find((c) => c.slug === slug) : undefined
@@ -300,7 +325,7 @@ function ShopView({
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10">
       <h1 className="text-2xl font-medium tracking-[-0.02em]">{title}</h1>
       {searching ? (
-        <SearchForm key={q ?? ""} initial={q ?? ""} />
+        <SearchForm initial={q ?? ""} />
       ) : (
         categories && (
           <CategoryChips categories={categories} current={current} />

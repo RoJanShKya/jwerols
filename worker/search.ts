@@ -7,6 +7,9 @@ import { LIMITS } from "../shared/api"
 // keep in step. If it ever grows past roughly 5,000 products, move to an FTS5
 // table (docs/BACKEND_CLOUDFLARE.md, "Full-text search with FTS5").
 //
+// Letters include their combining marks (\p{M}): without them a word in
+// Devanagari, whose vowel signs are marks, would fall apart into single letters.
+//
 // Safety: words are cut out of the text with a letters-and-digits pattern, so
 // they can't hold SQL, `%`, `_` or `\`. They are still passed as bound
 // parameters, never joined into the SQL text.
@@ -32,16 +35,17 @@ function clip(word: string) {
 
 // "Gold Earrings!" -> ["gold", "earring"]. Lower case, no stopwords or
 // repeats, a trailing plural "s" dropped (the match is a substring, so
-// "earring" still finds "earrings"), at most LIMITS.searchTerms words.
+// "earring" still finds "earrings"; "this", "plus" and "glass" are left
+// alone), at most LIMITS.searchTerms words.
 export function parseTerms(text: string): string[] {
   const words = text
     .normalize("NFKC")
     .toLowerCase()
-    .match(/[\p{L}\p{N}]+/gu)
+    .match(/[\p{L}\p{M}\p{N}]+/gu)
   const terms = new Set<string>()
   for (const raw of words ?? []) {
     let word = ALIASES[raw] ?? raw
-    if (word.length > 3 && word.endsWith("s") && !word.endsWith("ss"))
+    if (word.length > 3 && /[^s]s$/.test(word) && !/(us|is)$/.test(word))
       word = word.slice(0, -1)
     word = clip(word)
     // One letter would match nearly everything.

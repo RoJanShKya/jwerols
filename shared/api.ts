@@ -13,6 +13,8 @@ export const LIMITS = {
   filterText: 40,
   // Search: the longest text we read, and how many words of it count.
   searchText: 80,
+  // D1 allows 100 bound values per query and each word uses 8 + 7 of them, so
+  // six words with every filter on is 98. Raising this needs a new look.
   searchTerms: 6,
   // Suggestions shown while typing.
   suggestions: 6,
@@ -116,7 +118,7 @@ export type ProductDetail = {
     name: string
     parent: { slug: string; name: string } | null
   }
-  images: { url: string; alt: string }[]
+  images: { id: string; url: string; alt: string }[]
   // Up to four other active products from the same category.
   related: ProductCard[]
 }
@@ -143,4 +145,23 @@ export type AuthUser = { id: string; name: string; email: string }
 export type MeResponse = { user: AuthUser | null }
 
 // POST /api/auth/signup and /api/auth/login answer with the signed-in person.
-export type AuthResponse = { user: AuthUser }
+export type AuthResponse = {
+  user: AuthUser
+  /** True when this login also connected a waiting Google account. */
+  googleLinked?: boolean
+}
+
+/** Which sign-in methods are switched on (GET /api/auth/providers). */
+export type ProvidersResponse = { google: boolean }
+
+/** Why Google sign-in sent the person back to /login (?google=<code>). */
+export const GOOGLE_ERRORS = [
+  "denied", // they cancelled on Google's page
+  "expired", // the attempt timed out, was used already, or isn't theirs
+  "failed", // Google didn't give a valid answer
+  "unverified", // their Google email isn't verified
+  "link", // that email has a password account: log in to connect Google
+  "busy", // too many attempts from this address
+  "unavailable", // Google sign-in isn't set up
+] as const
+export type GoogleError = (typeof GOOGLE_ERRORS)[number]

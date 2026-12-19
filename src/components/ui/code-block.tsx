@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { keyed } from "@/lib/keyed"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
@@ -162,12 +163,9 @@ function CodeBlockContent({
         className="grid min-h-lh min-w-max content-start in-data-numbered:grid-cols-[auto_1fr] in-data-wrap:min-w-0"
       >
         {lineNumbers && typeof children === "string"
-          ? children
-              .replace(/\n$/, "")
-              .split("\n")
-              .map((line, index) => (
-                <CodeBlockLine key={index}>{line}</CodeBlockLine>
-              ))
+          ? keyed(children.replace(/\n$/, "").split("\n"), (line) => line).map(
+              ({ key, item }) => <CodeBlockLine key={key}>{item}</CodeBlockLine>
+            )
           : children}
       </code>
     </pre>

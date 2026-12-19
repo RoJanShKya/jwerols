@@ -1,10 +1,22 @@
 import type { ProductListResponse } from "@shared/api"
 
-import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel"
+import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
+import { Gem } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { CATEGORIES, PROMISES } from "@/features/storefront/data"
 import { HeroVideo } from "@/features/storefront/hero-video"
-import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
-import { ProductCard } from "@/features/storefront/product-card"
+import {
+  ProductCard,
+  ProductCardLink,
+} from "@/features/storefront/product-card"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { APP_NAME } from "@/lib/app"
 import { useResource } from "@/lib/resource"
@@ -44,13 +56,15 @@ function Hero() {
           <div className="mt-8">
             {/* Solid white at rest; on hover it flips to a clear outline, the
               strongest value contrast on a dark photo. */}
-            <Button
-              size="lg"
-              className="border border-transparent bg-on-scrim text-scrim transition-colors duration-200 hover:border-on-scrim hover:bg-scrim/40 hover:text-on-scrim motion-reduce:transition-none max-sm:h-12"
-              render={<a href="#categories" />}
+            <a
+              href="#categories"
+              className={cn(
+                buttonVariants({ size: "lg" }),
+                "border border-transparent bg-on-scrim text-scrim transition-colors duration-200 hover:border-on-scrim hover:bg-scrim/40 hover:text-on-scrim motion-reduce:transition-none max-sm:h-12"
+              )}
             >
               Browse categories
-            </Button>
+            </a>
           </div>
         </div>
       </div>
@@ -99,26 +113,25 @@ function SectionHeading({ id, children }: { id: string; children: string }) {
   )
 }
 
+// The heading stays for screen readers and for the "Browse categories" jump
+// link; the tiles say what the section is.
 function Categories() {
   return (
     <section
       aria-labelledby="categories"
-      className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-10"
+      className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-10"
     >
-      <SectionHeading id="categories">Shop by category</SectionHeading>
-      <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+      <h2
+        id="categories"
+        tabIndex={-1}
+        className="sr-only scroll-mt-20 outline-none"
+      >
+        Shop by category
+      </h2>
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
         {CATEGORIES.map(({ name, slug }) => (
           <li key={slug}>
-            <a
-              href={`/shop/${slug}`}
-              onClick={onLinkClick}
-              className="group block rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring"
-            >
-              <ImagePlaceholder className="transition-colors duration-150 group-hover:bg-secondary motion-reduce:transition-none" />
-              <span className="mt-2 block text-center text-sm font-medium">
-                {name}
-              </span>
-            </a>
+            <CategoryTile name={name} slug={slug} />
           </li>
         ))}
       </ul>
@@ -126,6 +139,83 @@ function Categories() {
   )
 }
 
+// A plain photo tile with the name in the corner, underlined on hover. Photos
+// go in the slot below (an <img> with absolute inset-0 object-cover); put a
+// bottom scrim behind the name when they arrive so it reads on any picture.
+function CategoryTile({ name, slug }: { name: string; slug: string }) {
+  return (
+    <a
+      href={`/shop/${slug}`}
+      onClick={onLinkClick}
+      className="group relative isolate block aspect-[4/5] overflow-hidden rounded-lg bg-secondary outline-none focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      <Gem
+        aria-hidden="true"
+        className="absolute top-1/2 left-1/2 size-8 -translate-x-1/2 -translate-y-1/2 stroke-[1.25] text-subtle-foreground/50"
+      />
+      <span className="absolute bottom-3 left-3 text-sm font-semibold group-hover:underline group-hover:underline-offset-4 sm:text-base">
+        {name}
+      </span>
+    </a>
+  )
+}
+
+const BEST_SELLER_COUNT = 8
+
+// Best sellers in a row you scroll sideways: drag or swipe, use the arrows on
+// a wide screen, or the left and right arrow keys. Until real products exist
+// it shows plain photo spots (hidden from screen readers), with no text bars,
+// so it never looks like something is still loading.
+function BestSellers() {
+  const { data } = useResource<ProductListResponse>(
+    `/api/products?collection=bestseller&pageSize=${BEST_SELLER_COUNT}`
+  )
+  const products = data?.products ?? []
+  return (
+    <section
+      aria-labelledby="bestsellers"
+      className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-10"
+    >
+      <div className="flex items-end justify-between gap-4">
+        <SectionHeading id="bestsellers">Best Sellers</SectionHeading>
+        <a
+          href="/shop"
+          onClick={onLinkClick}
+          className="rounded-sm py-2 text-sm font-medium underline underline-offset-4 outline-none hover:text-primary-ink focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          Shop all
+        </a>
+      </div>
+      <Carousel
+        opts={{ align: "start", containScroll: "trimSnaps" }}
+        aria-label="Best selling products"
+        className="mt-6"
+      >
+        <CarouselContent className="-ml-3 sm:-ml-4">
+          {products.length > 0
+            ? products.map((product) => (
+                <CarouselItem key={product.id} className={SLIDE}>
+                  <ProductCardLink product={product} />
+                </CarouselItem>
+              ))
+            : Array.from({ length: 4 }, (_, i) => (
+                <CarouselItem key={i} aria-hidden="true" className={SLIDE}>
+                  <ImagePlaceholder />
+                </CarouselItem>
+              ))}
+        </CarouselContent>
+        <CarouselPrevious className={ARROW + " left-2"} />
+        <CarouselNext className={ARROW + " right-2"} />
+      </Carousel>
+    </section>
+  )
+}
+
+const SLIDE =
+  "pl-3 basis-[62%] sm:pl-4 sm:basis-[38%] md:basis-1/3 lg:basis-1/4"
+// Round white arrows on the photos, wide screens only (a phone swipes).
+const ARROW =
+  "inset-y-auto top-[38%] size-10 -translate-y-1/2 border-transparent bg-background shadow-md hover:bg-background max-md:hidden disabled:pointer-events-none disabled:opacity-0"
 // Real products from the API. A row with nothing to show (no products yet,
 // or the request failed) is left out rather than filled with placeholders.
 function ProductRow({
@@ -177,15 +267,11 @@ export function HomePage() {
       <Hero />
       <TrustStrip />
       <Categories />
+      <BestSellers />
       <ProductRow
         id="new-arrivals"
         title="New arrivals"
         query="sort=newest&pageSize=4"
-      />
-      <ProductRow
-        id="bestsellers"
-        title="Bestsellers"
-        query="collection=bestseller&pageSize=4"
       />
       <About />
     </>

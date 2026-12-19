@@ -32,13 +32,32 @@ const SearchDialog = lazy<ComponentType<DialogProps>>(() =>
     () => ({ default: SearchPageFallback })
   )
 )
+// Inputs that take no typed text (a checkbox, a button) do not count: "/" can
+// still open the search from them.
+const NO_TEXT = new Set([
+  "button",
+  "checkbox",
+  "color",
+  "file",
+  "image",
+  "radio",
+  "range",
+  "reset",
+  "submit",
+])
+
 function isTyping(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false
+  if (target.isContentEditable) return true
+  if (target instanceof HTMLInputElement) return !NO_TEXT.has(target.type)
   return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable ||
-      ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+    target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement
   )
 }
+
+// Starting the download early is a bonus: if it fails (offline), say nothing;
+// opening the search then falls back to the results page.
+const warmUp = () => void loadDialog().catch(() => undefined)
 
 export function SearchButton() {
   const [open, setOpen] = useState(false)
@@ -48,7 +67,7 @@ export function SearchButton() {
   // Download the search box once the page has settled, so the first open (or
   // a quick "/" then typing) never waits for it.
   useEffect(() => {
-    const warm = () => void loadDialog()
+    const warm = warmUp
     // Safari has no requestIdleCallback.
     if (typeof window.requestIdleCallback === "function") {
       const id = window.requestIdleCallback(warm, { timeout: 4000 })
@@ -84,8 +103,8 @@ export function SearchButton() {
         aria-label="Search"
         aria-keyshortcuts="/ Control+K Meta+K"
         title="Search (press /)"
-        onPointerEnter={() => void loadDialog()}
-        onFocus={() => void loadDialog()}
+        onPointerEnter={warmUp}
+        onFocus={warmUp}
         onClick={() => {
           setWanted(true)
           setOpen(true)

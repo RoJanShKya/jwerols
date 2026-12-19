@@ -273,7 +273,7 @@ catalogue.get("/products/:slug", async (c) => {
   const [images, related] = await db.batch([
     db
       .prepare(
-        `SELECT url, alt FROM product_images
+        `SELECT id, url, alt FROM product_images
           WHERE product_id = ? ORDER BY sort_order, id`
       )
       .bind(product.id),
@@ -310,7 +310,7 @@ catalogue.get("/products/:slug", async (c) => {
           ? { slug: product.parentSlug, name: product.parentName }
           : null,
     },
-    images: images.results as { url: string; alt: string }[],
+    images: images.results as ProductDetail["images"],
     related: (related.results as CardRow[]).map((row): ProductCard => ({
       ...row,
       inStock: row.inStock === 1,
@@ -331,8 +331,11 @@ catalogue.get("/search/suggest", async (c) => {
     categories: [],
     total: 0,
   }
-  c.header("Cache-Control", PUBLIC_CACHE)
-  if (terms.length === 0) return c.json<SuggestResponse>(empty)
+  // Cached only once there is an answer: an error must not be kept for 30 s.
+  if (terms.length === 0) {
+    c.header("Cache-Control", PUBLIC_CACHE)
+    return c.json<SuggestResponse>(empty)
+  }
 
   const search = buildSearch(terms)
   const db = c.env.DB
@@ -371,6 +374,7 @@ catalogue.get("/search/suggest", async (c) => {
   ])
 
   type Row = Omit<ProductCard, "inStock"> & { inStock: number }
+  c.header("Cache-Control", PUBLIC_CACHE)
   return c.json<SuggestResponse>({
     terms,
     products: (list.results as Row[]).map((row): ProductCard => ({

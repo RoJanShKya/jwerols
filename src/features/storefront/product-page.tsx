@@ -18,6 +18,7 @@ import { ProductCard } from "@/features/storefront/product-card"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { isStatus } from "@/lib/api"
 import { formatNpr, shopPath } from "@/lib/catalogue"
+import { keyed } from "@/lib/keyed"
 import { useResource } from "@/lib/resource"
 import { onLinkClick, useDocumentTitle } from "@/lib/route"
 import { cn } from "@/lib/utils"
@@ -42,7 +43,7 @@ function Gallery({ images }: { images: ProductDetail["images"] }) {
       {images.length > 1 && (
         <ul aria-label="Photos" className="mt-3 flex flex-wrap gap-2">
           {images.map((image, index) => (
-            <li key={`${index}-${image.url}`}>
+            <li key={image.id}>
               <button
                 type="button"
                 aria-label={`Show photo ${index + 1} of ${images.length}`}
@@ -114,9 +115,12 @@ function Availability({ product }: { product: ProductDetail }) {
 // Delivery, returns and warranty as they apply to this product.
 function Policies({ product }: { product: ProductDetail }) {
   const paid = product.salePrice ?? product.price
-  const returnable = !(
-    POLICY.nonReturnableCategories as readonly string[]
-  ).includes(product.category.slug)
+  // A product is also covered by a rule on its parent section.
+  const sections: string[] = [product.category.slug]
+  if (product.category.parent) sections.push(product.category.parent.slug)
+  const returnable = !sections.some((slug) =>
+    (POLICY.nonReturnableCategories as readonly string[]).includes(slug)
+  )
   const rows = [
     {
       icon: "delivery",
@@ -190,20 +194,25 @@ function Crumbs({ product }: { product: ProductDetail }) {
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        {trail.map(({ name, href }) => (
+        {trail.map(({ name, href }, index) => (
           <Fragment key={href}>
             <BreadcrumbItem>
               <BreadcrumbLink
-                render={<a href={href} onClick={onLinkClick} />}
-                className="inline-flex min-h-11 items-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring md:min-h-0"
-              >
-                {name}
-              </BreadcrumbLink>
+                render={
+                  <a href={href} onClick={onLinkClick}>
+                    {name}
+                  </a>
+                }
+                className="inline-flex min-h-11 items-center rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring md:min-h-6"
+              />
             </BreadcrumbItem>
-            <BreadcrumbSeparator />
+            <BreadcrumbSeparator
+              className={index === trail.length - 1 ? "max-md:hidden" : ""}
+            />
           </Fragment>
         ))}
-        <BreadcrumbItem>
+        {/* On a phone the heading right below says the same thing. */}
+        <BreadcrumbItem className="max-md:hidden">
           <BreadcrumbPage>{product.name}</BreadcrumbPage>
         </BreadcrumbItem>
       </BreadcrumbList>
@@ -214,6 +223,7 @@ function Crumbs({ product }: { product: ProductDetail }) {
 function ProductSkeleton() {
   return (
     <div aria-busy="true" className="grid gap-8 lg:grid-cols-2 lg:gap-14">
+      <h1 className="sr-only">Product</h1>
       <Skeleton className="aspect-[4/5] w-full rounded-2xl" />
       <div className="flex flex-col gap-4">
         <Skeleton className="h-8 w-2/3" />
@@ -225,10 +235,13 @@ function ProductSkeleton() {
 }
 
 function ProductBody({ product }: { product: ProductDetail }) {
-  const paragraphs = product.description
-    .split(/\n{2,}/)
-    .map((text) => text.trim())
-    .filter(Boolean)
+  const paragraphs = keyed(
+    product.description
+      .split(/\n{2,}/)
+      .map((text) => text.trim())
+      .filter(Boolean),
+    (text) => text
+  )
   return (
     <>
       <Crumbs product={product} />
@@ -264,8 +277,8 @@ function ProductBody({ product }: { product: ProductDetail }) {
             About this piece
           </h2>
           <div className="mt-3 flex flex-col gap-3 text-reading text-muted-foreground">
-            {paragraphs.map((text) => (
-              <p key={text}>{text}</p>
+            {paragraphs.map(({ key, item }) => (
+              <p key={key}>{item}</p>
             ))}
           </div>
         </section>
@@ -308,11 +321,14 @@ export function ProductPage({ slug }: { slug: string }) {
       {data ? (
         <ProductBody product={data} />
       ) : error ? (
-        <ErrorState
-          title="Couldn't load this product"
-          error={error}
-          onRetry={reload}
-        />
+        <>
+          <h1 className="sr-only">Product</h1>
+          <ErrorState
+            title="Couldn't load this product"
+            error={error}
+            onRetry={reload}
+          />
+        </>
       ) : (
         <ProductSkeleton />
       )}

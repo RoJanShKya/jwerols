@@ -1,9 +1,17 @@
-import { Fragment, useRef, useState, type RefObject } from "react"
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from "react"
 import { Command as Cmdk } from "cmdk"
 import { Clock, LayoutGrid, Search, Trash2, X } from "lucide-react"
 import {
   LIMITS,
   type CategoriesResponse,
+  type CategoryItem,
   type ProductCard,
   type SuggestResponse,
 } from "@shared/api"
@@ -21,12 +29,7 @@ import { Kbd } from "@/components/ui/kbd"
 import { cleanQuery, formatNpr, searchPath, shopPath } from "@/lib/catalogue"
 import { useLatest, useResource } from "@/lib/resource"
 import { navigate } from "@/lib/route"
-import {
-  forgetSearches,
-  rememberSearch,
-  useDebounced,
-  useRecentSearches,
-} from "@/lib/search"
+import { forgetSearches, useDebounced, useRecentSearches } from "@/lib/search"
 import { cn } from "@/lib/utils"
 
 // The search box: opens over any page (header button, "/" or Ctrl/⌘ K), shows
@@ -92,14 +95,44 @@ function useSuggestions(q: string) {
       : null
   )
   // Keep the last answer on screen while the next one loads.
-  const data = useLatest(suggest.data)
+  const latest = useLatest(suggest.data)
   const pending = ready && (settled !== q || suggest.reloading)
-  return {
-    ready,
-    data,
-    pending,
-    failed: ready && !pending && !data && suggest.error !== undefined,
-  }
+  // If this request failed, an older answer is not this answer: hide it.
+  const failed = ready && !pending && suggest.error !== undefined
+  return { ready, data: failed ? undefined : latest, pending, failed }
+}
+
+// The shop's top-level sections that have products.
+function useSections() {
+  const categories = useResource<CategoriesResponse>("/api/categories")
+  return (categories.data?.categories ?? []).filter(
+    (c) => c.parentId === null && c.productCount > 0
+  )
+}
+
+function BrowseGroup({
+  sections,
+  go,
+}: {
+  sections: CategoryItem[]
+  go: (to: string) => void
+}) {
+  if (sections.length === 0) return null
+  return (
+    <CommandGroup heading="Browse">
+      {sections.map((c) => (
+        <Cmdk.Item
+          key={c.id}
+          value={`browse:${c.slug}`}
+          onSelect={() => go(shopPath(c.slug))}
+          className={ROW}
+        >
+          <LayoutGrid aria-hidden="true" className={ROW_ICON} />
+          <span className="truncate">{c.name}</span>
+        </Cmdk.Item>
+      ))}
+    </CommandGroup>
+  )
 }
 
 function SearchField({
@@ -146,10 +179,7 @@ function SearchField({
 // Nothing typed yet: the last searches and the shop's sections.
 function IdleView({ go }: { go: (to: string) => void }) {
   const recent = useRecentSearches()
-  const categories = useResource<CategoriesResponse>("/api/categories")
-  const sections = (categories.data?.categories ?? []).filter(
-    (c) => c.parentId === null && c.productCount > 0
-  )
+  const sections = useSections()
   return (
     <>
       {recent.length > 0 && (
@@ -165,8 +195,14 @@ function IdleView({ go }: { go: (to: string) => void }) {
               <span className="truncate">{item}</span>
             </Cmdk.Item>
           ))}
-          {/* A row, not a button in the heading: headings are hidden from
-              screen readers, and rows work with the arrow keys. */}
+        </CommandGroup>
+      )}
+      <BrowseGroup sections={sections} go={go} />
+      {recent.length > 0 && (
+        <CommandGroup>
+          {/* A row, not a button in a heading: headings are hidden from
+              screen readers, and rows work with the arrow keys. Last, away
+              from the choices that matter. */}
           <Cmdk.Item
             value="clear-recent"
             onSelect={forgetSearches}
@@ -175,21 +211,6 @@ function IdleView({ go }: { go: (to: string) => void }) {
             <Trash2 aria-hidden="true" className="size-4 shrink-0" />
             Clear recent searches
           </Cmdk.Item>
-        </CommandGroup>
-      )}
-      {sections.length > 0 && (
-        <CommandGroup heading="Browse">
-          {sections.map((c) => (
-            <Cmdk.Item
-              key={c.id}
-              value={`browse:${c.slug}`}
-              onSelect={() => go(shopPath(c.slug))}
-              className={ROW}
-            >
-              <LayoutGrid aria-hidden="true" className={ROW_ICON} />
-              <span className="truncate">{c.name}</span>
-            </Cmdk.Item>
-          ))}
         </CommandGroup>
       )}
       {recent.length === 0 && sections.length === 0 && (
@@ -214,7 +235,12 @@ function Price({ product }: { product: ProductCard }) {
       ) : (
         formatNpr(product.price)
       )}
-      {!product.inStock && " · Sold out"}
+      {!product.inStock && (
+        <>
+          {" · "}
+          <span className="text-foreground">Sold out</span>
+        </>
+      )}
     </>
   )
 }
@@ -250,7 +276,7 @@ function ProductRow({
         />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-muted-foreground">
+        <span className="block truncate text-foreground">
           <Highlight text={product.name} terms={terms} />
         </span>
         <span className="block text-meta text-muted-foreground tabular-nums">
@@ -261,18 +287,29 @@ function ProductRow({
   )
 }
 
+// Nothing matched: say so, and keep a way forward.
+function NoMatches({ q, go }: { q: string; go: (to: string) => void }) {
+  const sections = useSections()
+  return (
+    <>
+      <p className="px-3 py-3 text-sm text-muted-foreground">
+        Nothing matches “{q}”. Check the spelling or try fewer words.
+      </p>
+      <BrowseGroup sections={sections} go={go} />
+    </>
+  )
+}
+
 // Words typed: "Search for …" first, then matching sections and products.
 function MatchesView({
   q,
   data,
   pending,
-  failed,
   go,
 }: {
   q: string
   data: SuggestResponse | undefined
   pending: boolean
-  failed: boolean
   go: (to: string) => void
 }) {
   return (
@@ -321,16 +358,7 @@ function MatchesView({
         </CommandGroup>
       )}
 
-      {data && !pending && data.total === 0 && (
-        <p className="px-3 py-4 text-sm text-muted-foreground">
-          Nothing matches “{q}” yet. Check the spelling or try fewer words.
-        </p>
-      )}
-      {failed && (
-        <p role="alert" className="px-3 py-4 text-sm text-destructive">
-          Couldn't load suggestions. Press Enter to search anyway.
-        </p>
-      )}
+      {data && !pending && data.total === 0 && <NoMatches q={q} go={go} />}
     </div>
   )
 }
@@ -346,8 +374,21 @@ function SearchPanel({
   const q = cleanQuery(text) ?? ""
   const { ready, data, pending, failed } = useSuggestions(q)
 
+  // With nothing typed, the list would highlight its first row and Enter would
+  // open it. Until an arrow key is pressed, show no row as chosen and let
+  // Enter do nothing.
+  const [navigating, setNavigating] = useState(false)
+  function changeText(next: string) {
+    setNavigating(false)
+    setText(next)
+  }
+  function watchKeys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp")
+      setNavigating(true)
+    else if (event.key === "Enter" && !ready && !navigating)
+      event.preventDefault()
+  }
   function go(to: string) {
-    if (ready) rememberSearch(q)
     // Let go of focus first: the page moves it to the new heading, but only
     // when it is not still inside this (closing) dialog.
     if (document.activeElement instanceof HTMLElement)
@@ -359,7 +400,9 @@ function SearchPanel({
   // Said aloud when the answer arrives.
   const status =
     !ready || pending || !data
-      ? ""
+      ? failed
+        ? "Couldn't load suggestions."
+        : ""
       : data.total === 0
         ? "No products match."
         : `${countLabel(data.total)}. Use the arrow keys to choose one.`
@@ -369,9 +412,13 @@ function SearchPanel({
       shouldFilter={false}
       loop
       label="Search products"
-      className="bg-transparent p-0"
+      className={cn(
+        "bg-transparent p-0",
+        !ready && !navigating && "[&_[data-selected=true]]:bg-transparent!"
+      )}
+      onKeyDown={watchKeys}
     >
-      <SearchField text={text} onText={setText} inputRef={inputRef} />
+      <SearchField text={text} onText={changeText} inputRef={inputRef} />
       <p role="status" className="sr-only">
         {status}
       </p>
@@ -380,17 +427,17 @@ function SearchPanel({
         className="max-h-[42svh] p-1 sm:max-h-[min(60svh,28rem)]"
       >
         {ready ? (
-          <MatchesView
-            q={q}
-            data={data}
-            pending={pending}
-            failed={failed}
-            go={go}
-          />
+          <MatchesView q={q} data={data} pending={pending} go={go} />
         ) : (
           <IdleView go={go} />
         )}
       </CommandList>
+      {/* Outside the list: a list may only hold options. */}
+      {failed && (
+        <p role="alert" className="border-t px-4 py-3 text-sm text-destructive">
+          Couldn't load suggestions. Press Enter to search anyway.
+        </p>
+      )}
     </Command>
   )
 }
@@ -403,19 +450,17 @@ export function SearchDialog({
   onOpenChange: (open: boolean) => void
 }) {
   // When a choice takes you to another page, focus must not jump back to the
-  // search button: the new page puts it on its heading.
+  // search button: the new page puts it on its heading. Opened again (by the
+  // button, "/" or Ctrl+K), that no longer applies.
   const navigated = useRef(false)
+  useEffect(() => {
+    if (open) navigated.current = false
+  }, [open])
   // Focus the box the moment the dialog opens, so letters typed right after
   // "/" or the click are not lost.
   const inputRef = useRef<HTMLInputElement>(null)
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) navigated.current = false
-        onOpenChange(next)
-      }}
-    >
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         sheetOnPhone={false}
         showCloseButton={false}

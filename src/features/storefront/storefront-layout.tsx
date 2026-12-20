@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from "react"
-import { LogOut, Menu, ShoppingBag, User } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
+import { LogOut, ShoppingBag, User } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
@@ -14,6 +14,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   Sheet,
   SheetContent,
@@ -31,6 +36,7 @@ import {
 import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
 import { signOut, useAuth } from "@/lib/auth"
+import { useHashScroll } from "@/lib/hash-scroll"
 import { FADE } from "@/lib/motion"
 import { notify, notifyError } from "@/lib/notify"
 import { onLinkClick, usePath, useRoute, useSearch } from "@/lib/route"
@@ -72,45 +78,121 @@ function AnnouncementBar() {
   )
 }
 
-// "Shop" everywhere; the home page's own sections only on the home page,
-// where their anchors exist.
+// The same links on every page. The home page's sections jump within the
+// page there; from any other page they go to the home page and scroll to the
+// section (src/lib/hash-scroll.ts).
 function useNavLinks() {
   const onHome = useRoute().name === "home"
   return [
     { href: "/shop", label: "Shop", spa: true },
-    ...(onHome
-      ? SECTION_LINKS.map(({ id, label }) => ({
-          href: `#${id}`,
-          label,
-          spa: false,
-        }))
-      : []),
+    ...SECTION_LINKS.map(({ id, label }) =>
+      onHome
+        ? { href: `#${id}`, label, spa: false }
+        : { href: `/#${id}`, label, spa: true }
+    ),
   ]
 }
 
+// Three bars that turn into a cross while the menu is open: the outer two
+// slide to the middle and tilt, and the middle one slips away to the right,
+// thinning as it goes. Closing runs it backwards: the bars part first, then
+// the middle one slides back in from the right.
+function MenuIcon({ open }: { open: boolean }) {
+  // Moves are in pixels of the 24-unit drawing, so they don't change with the
+  // page's text size.
+  const bar =
+    "[transform-box:fill-box] transition-[translate,rotate,scale,opacity] motion-reduce:transition-none"
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <line
+        x1="4"
+        y1="6"
+        x2="20"
+        y2="6"
+        className={cn(
+          bar,
+          "origin-center duration-300 ease-ios",
+          open && "translate-y-[6px] rotate-45"
+        )}
+      />
+      <line
+        x1="4"
+        y1="12"
+        x2="20"
+        y2="12"
+        className={cn(
+          bar,
+          // Shrinks toward its right end while sliding right; fades a touch
+          // faster than it moves so the last of it just slips out of sight.
+          "origin-right [transition-duration:380ms,380ms,380ms,260ms] ease-[cubic-bezier(0.45,0,0.25,1)]",
+          open ? "translate-x-[5px] scale-x-0 opacity-0" : "delay-100"
+        )}
+      />
+      <line
+        x1="4"
+        y1="18"
+        x2="20"
+        y2="18"
+        className={cn(
+          bar,
+          "origin-center duration-300 ease-ios",
+          open && "-translate-y-[6px] -rotate-45"
+        )}
+      />
+    </svg>
+  )
+}
+// The phone menu. It opens from the button that was pressed (growing out of
+// it, not sliding in from the side), and that button becomes a cross to
+// close it. Escape, a tap outside, or choosing a link closes it too.
 function MobileMenu() {
   const [open, setOpen] = useState(false)
   const links = useNavLinks()
+
+  // The button is hidden from the tablet size up: close with it.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 768px)")
+    const close = () => wide.matches && setOpen(false)
+    wide.addEventListener("change", close)
+    return () => wide.removeEventListener("change", close)
+  }, [])
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         render={
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Open menu"
+            aria-label={open ? "Close menu" : "Open menu"}
             className={cn("-ml-2 size-11 md:hidden", SLIDE_ITEM)}
           >
-            <Menu aria-hidden="true" />
+            <MenuIcon open={open} />
           </Button>
         }
       />
-      <SheetContent side="left" className="w-[min(18rem,85vw)] gap-0 p-0">
-        <SheetHeader className="px-4 py-4">
-          <SheetTitle className="tracking-[0.22em]">{APP_NAME}</SheetTitle>
-          <SheetDescription className="sr-only">Sections</SheetDescription>
-        </SheetHeader>
-        <nav aria-label="Main" className="px-2 pb-4">
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        aria-label="Menu"
+        className={cn(
+          "w-[min(18rem,calc(100vw-1rem))] gap-0 p-0",
+          // Grows out of the middle of the hamburger button (22px across and
+          // 28px up from the menu's top-left corner) instead of popping in
+          // near its final size. "!" wins over the component's own 95% / 8px.
+          "origin-[22px_-28px]! duration-300 ease-ios",
+          "data-[side=bottom]:slide-in-from-top-0! data-open:duration-300 data-open:zoom-in-50!",
+          "data-closed:zoom-out-50!"
+        )}
+      >
+        <nav aria-label="Main" className="p-2">
           <SlideHighlight>
             <SlidingNav
               links={links}
@@ -120,15 +202,14 @@ function MobileMenu() {
             />
           </SlideHighlight>
         </nav>
-        <div className="mt-auto flex items-center justify-between border-t px-4 py-2 sm:hidden">
+        <div className="flex items-center justify-between border-t py-2 pr-3 pl-5 sm:hidden">
           <span className="text-sm text-muted-foreground">Theme</span>
           <ThemeMenu className="size-11" />
         </div>
-      </SheetContent>
-    </Sheet>
+      </PopoverContent>
+    </Popover>
   )
 }
-
 function CartSheet() {
   return (
     <Sheet>
@@ -307,6 +388,7 @@ function Footer() {
 export function StorefrontLayout({ children }: { children: ReactNode }) {
   const path = usePath()
   useRouteFocus(path)
+  useHashScroll(path)
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <a

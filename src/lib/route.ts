@@ -133,8 +133,9 @@ export function navigate(to: string, { replace = false } = {}) {
 
 // For <a href> links inside the app: navigate without a page reload, but let
 // people open links in a new tab with a modifier key or middle click.
-export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (
+// A plain left click, not one that opens a new tab or window.
+export function isPlainClick(event: React.MouseEvent<HTMLAnchorElement>) {
+  return !(
     event.defaultPrevented ||
     event.button !== 0 ||
     event.metaKey ||
@@ -143,9 +144,16 @@ export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
     event.altKey ||
     event.currentTarget.target === "_blank"
   )
-    return
+}
+
+export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (!isPlainClick(event)) return
   event.preventDefault()
-  navigate(event.currentTarget.pathname + event.currentTarget.search)
+  navigate(
+    event.currentTarget.pathname +
+      event.currentTarget.search +
+      event.currentTarget.hash
+  )
 }
 
 // While `dirty`, closing the tab or leaving the page asks first.

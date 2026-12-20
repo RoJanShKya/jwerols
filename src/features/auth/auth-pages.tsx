@@ -1,4 +1,11 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from "react"
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type MouseEvent,
+  type ReactNode,
+} from "react"
 
 import { FormAlert, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
@@ -16,31 +23,68 @@ import {
   useAuth,
   withoutGoogleError,
 } from "@/lib/auth"
-import { ENTER } from "@/lib/motion"
+import { SWAP_IN, SWAP_MS, SWAP_OUT } from "@/lib/motion"
 import { notify } from "@/lib/notify"
-import { navigate, onLinkClick, useDocumentTitle, useSearch } from "@/lib/route"
+import {
+  isPlainClick,
+  navigate,
+  onLinkClick,
+  useDocumentTitle,
+  useSearch,
+} from "@/lib/route"
 import { cn } from "@/lib/utils"
 
 // Sign in and create an account (email and password). Both pages share one
 // frame: a heading, a card with the form, and a link to the other page.
 
+// The link to the other page. A plain click first plays the leaving
+// animation (the form lifts, shrinks and blurs away), then goes to the other
+// page, whose form arrives the same way. New-tab clicks and reduced motion
+// go straight there.
+function useSwap(href: string) {
+  const [leaving, setLeaving] = useState(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  function onClick(event: MouseEvent<HTMLAnchorElement>) {
+    if (!isPlainClick(event)) return
+    event.preventDefault()
+    if (leaving) return
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      navigate(href)
+      return
+    }
+    setLeaving(true)
+    timer.current = window.setTimeout(() => navigate(href), SWAP_MS)
+  }
+  return { leaving, onClick }
+}
+
 function AuthFrame({
   title,
   description,
-  footer,
+  question,
+  swap,
   children,
 }: {
   title: string
   description: string
-  footer: ReactNode
+  // "New here?" followed by a link to the other page.
+  question: string
+  swap: { href: string; label: string }
   children: ReactNode
 }) {
+  const { leaving, onClick } = useSwap(swap.href)
   return (
     <div className="grid min-h-[calc(100svh-5.75rem)] lg:grid-cols-2">
       {/* The form comes first in the page (so the heading is read first),
           and sits on the right of the photo on wide screens. */}
       <div className="flex items-center justify-center bg-secondary/50 px-4 py-12 sm:px-6 sm:py-16 lg:order-last">
-        <div className={cn("w-full max-w-md", ENTER)}>
+        <div
+          // Nothing in the form can be used while it is on its way out.
+          inert={leaving}
+          className={cn("w-full max-w-md", leaving ? SWAP_OUT : SWAP_IN)}
+        >
           <h1 className="text-3xl font-medium tracking-[-0.02em]">{title}</h1>
           <p className="mt-2 text-reading text-muted-foreground">
             {description}
@@ -48,7 +92,16 @@ function AuthFrame({
           <div className="mt-8 rounded-2xl border bg-card p-5 shadow-xs sm:p-7">
             {children}
           </div>
-          <p className="mt-6 text-sm text-muted-foreground">{footer}</p>
+          <p className="mt-6 text-sm text-muted-foreground">
+            {question}{" "}
+            <a
+              href={swap.href}
+              onClick={onClick}
+              className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
+            >
+              {swap.label}
+            </a>
+          </p>
         </div>
       </div>
 
@@ -176,18 +229,11 @@ export function LoginPage() {
     <AuthFrame
       title="Log in"
       description={`Welcome back to ${APP_NAME}.`}
-      footer={
-        <>
-          New here?{" "}
-          <a
-            href={`/signup${withoutGoogleError(search)}`}
-            onClick={onLinkClick}
-            className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-          >
-            Create an account
-          </a>
-        </>
-      }
+      question="New here?"
+      swap={{
+        href: `/signup${withoutGoogleError(search)}`,
+        label: "Create an account",
+      }}
     >
       <GoogleResult search={search} />
       <GoogleSignIn next={next} />
@@ -273,18 +319,11 @@ export function SignupPage() {
     <AuthFrame
       title="Create an account"
       description={`Save your details for next time you order from ${APP_NAME}.`}
-      footer={
-        <>
-          Already have an account?{" "}
-          <a
-            href={`/login${withoutGoogleError(search)}`}
-            onClick={onLinkClick}
-            className="rounded-sm text-foreground underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring"
-          >
-            Log in
-          </a>
-        </>
-      }
+      question="Already have an account?"
+      swap={{
+        href: `/login${withoutGoogleError(search)}`,
+        label: "Log in",
+      }}
     >
       <GoogleResult search={search} />
       <GoogleSignIn next={next} />

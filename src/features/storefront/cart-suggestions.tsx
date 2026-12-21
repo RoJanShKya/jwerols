@@ -119,7 +119,7 @@ export function CartSuggestions() {
       <EmptyState
         icon={ShoppingBag}
         title="Your cart is empty"
-        description="Online ordering isn't open yet. Browse the shop and save pieces to your wishlist."
+        description="Pieces you add wait here. Online ordering isn't open yet."
         className="py-6"
         action={
           <a

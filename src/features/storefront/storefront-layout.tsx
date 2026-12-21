@@ -27,6 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { CartPanel, RemovedNotice } from "@/features/storefront/cart-panel"
 import { CartSuggestions } from "@/features/storefront/cart-suggestions"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
 import {
@@ -37,6 +38,7 @@ import {
 import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
 import { signOut, useAuth } from "@/lib/auth"
+import { closeCart, openCart, useCart, useCartOpenAt } from "@/lib/cart"
 import { useHashScroll } from "@/lib/hash-scroll"
 import { FADE } from "@/lib/motion"
 import { notify, notifyError } from "@/lib/notify"
@@ -220,21 +222,30 @@ function MobileMenu() {
 function CartSheet() {
   // Open for one path only, so going to another page closes it.
   const path = usePath()
-  const [openPath, setOpenPath] = useState<string | null>(null)
+  const openAt = useCartOpenAt()
+  const { count, lines } = useCart()
   return (
     <Sheet
-      open={openPath === path}
-      onOpenChange={(next) => setOpenPath(next ? path : null)}
+      open={openAt === path}
+      onOpenChange={(next) => (next ? openCart(path) : closeCart())}
     >
       <SheetTrigger
         render={
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Cart, 0 items"
-            className={cn("size-11 md:size-9", SLIDE_ITEM)}
+            aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+            className={cn("relative size-11 md:size-9", SLIDE_ITEM)}
           >
             <ShoppingBag aria-hidden="true" />
+            {count > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-medium text-primary-foreground tabular-nums md:top-0 md:right-0"
+              >
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </Button>
         }
       />
@@ -242,10 +253,11 @@ function CartSheet() {
         <SheetHeader>
           <SheetTitle>Your cart</SheetTitle>
           <SheetDescription className="sr-only">
-            The items you are about to order.
+            The items you have added.
           </SheetDescription>
         </SheetHeader>
-        <CartSuggestions />
+        <RemovedNotice />
+        {lines.length > 0 ? <CartPanel /> : <CartSuggestions />}
       </SheetContent>
     </Sheet>
   )

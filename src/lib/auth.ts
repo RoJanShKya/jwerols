@@ -1,7 +1,7 @@
 import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
 
 import { post } from "@/lib/api"
-import { setResource, useResource } from "@/lib/resource"
+import { invalidate, setResource, useResource } from "@/lib/resource"
 
 // Who is signed in. The answer comes from GET /api/auth/me (the cookie is
 // HttpOnly, so the page can't read it itself) and is shared by every part of
@@ -94,4 +94,15 @@ export function withoutGoogleError(search: string) {
   params.delete("google")
   const rest = params.toString()
   return rest ? `?${rest}` : ""
+}
+
+// The session ended on the server (it timed out, or an admin turned the
+// account off): show the page as signed out.
+export function sessionEnded() {
+  setResource<MeResponse>(ME, { user: null })
+}
+
+// Ask the server who is signed in again (after the password changed).
+export function refreshMe() {
+  invalidate(ME)
 }

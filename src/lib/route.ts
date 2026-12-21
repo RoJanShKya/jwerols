@@ -19,6 +19,11 @@ export type Route =
   | { name: "login" }
   | { name: "signup" }
   | { name: "welcome" }
+  // Choose a new password (after an admin handed over a temporary one).
+  | { name: "new-password" }
+  // The admin area: /admin (today) and /admin/admins.
+  | { name: "admin" }
+  | { name: "admin-admins" }
   | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
@@ -28,6 +33,9 @@ const STATIC: Record<string, Route> = {
   "/login": { name: "login" },
   "/signup": { name: "signup" },
   "/welcome": { name: "welcome" },
+  "/new-password": { name: "new-password" },
+  "/admin": { name: "admin" },
+  "/admin/admins": { name: "admin-admins" },
 }
 
 export function parseRoute(pathname: string): Route {

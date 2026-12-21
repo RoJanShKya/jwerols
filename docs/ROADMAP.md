@@ -31,6 +31,14 @@ Last updated **{{DATE}}**.
 | --- | --- | --- | --- |
 | ⏳ | **M0** Set up and ship the skeleton | `dksk/chore/project-setup` | The starter is renamed, branded, checked, in CI and live |
 | ⏳ | **M1** {{FIRST_MILESTONE}} | `dksk/feat/{{name}}` | {{OUTCOME}} |
+| ⏳ | **AD0** Admin: decide and design | `dksk/docs/admin-dashboard-plan` | Research, flows and screens for Today, Orders and the product editor |
+| ⏳ | **AD1** Admin: foundation | `dksk/feat/admin-foundation` | An admin signs in to a role-gated admin shell; every change is audited |
+| ⏳ | **AD2** Admin: catalogue management | `dksk/feat/admin-catalogue` | Products, photos, categories and stock managed without a developer |
+| ⏳ | **AD3** Admin: orders and fulfilment | `dksk/feat/admin-orders` | New order to courier in batches; COD, returns and warranty tracked (starts after the checkout section's order schema is merged) |
+| ⏳ | **AD4** Admin: customers | `dksk/feat/admin-customers` | Find anyone fast, help with accounts, handle data requests |
+| ⏳ | **AD5** Admin: today and reports | `dksk/feat/admin-today` | The needs-attention inbox and honest numbers |
+| ⏳ | **AD6** Admin: content and settings | `dksk/feat/admin-settings` | Policy, delivery, payments and admins editable; audit log readable |
+| ⏳ | **AD7** Admin: automation and extras | `dksk/feat/admin-automation` | Cron jobs, notifications, barcode scan, stock ledger; AI assist last |
 
 ## Queue
 
@@ -44,6 +52,50 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 4 | ⏳ | M0-4 | CI on every PR: install, typecheck, lint, test, build | devops | M0-1 | S | |
 | 5 | ⏳ | M0-5 | First deploy and smoke test | devops, then qa-tester | M0-2, M0-4, owner OK | S | F02 |
 | 6 | ⏳ | M1-1 | {{TASK}} | {{AGENT}} | M0 | M | F03 |
+| 7 | ✅ | AD0-1 | Owner answers the admin decisions D1 to D13 (done 2026-12-21) | owner, project-manager | none | S | F10 |
+| 8 | ⏳ | AD0-2 | Research: admin inbox, bulk edit and order-flow patterns; Nepal courier and COD practice (`docs/RESEARCH.md`) | product-designer | AD0-1 | M | F10 |
+| 9 | ⏳ | AD0-3 | Flows and low-fidelity screens: Today, Orders, product editor; notes in `DESIGN_SYSTEM.md` §22 | product-designer | AD0-2 | M | F10 |
+| 10 | ⏳ | AD1-1 | Migration 0006 (roles, audit log), `requireRole`, first-admin script, refusal tests | backend-developer | AD0-1 | M | F10 |
+| 11 | ⏳ | AD1-2 | Audit helper used inside write batches, with tests | backend-developer | AD1-1 | S | F10 |
+| 12 | ⏳ | AD1-3 | Admin invites, temporary passwords, promote or demote, last-admin guard | backend-developer | AD1-2 | M | F10 |
+| 13 | ⏳ | AD1-4 | Admin session hardening, re-auth for risky actions (D12) | backend-developer | AD1-3 | M | F10 |
+| 14 | ⏳ | AD1-5 | Admin shell: routes, role-gated `NAV`, breadcrumbs, ⌘K, lazy loaded | developer | AD0-3, AD1-1 | M | F10 |
+| 15 | ⏳ | AD1-6 | Demo accounts per role and seed, `DEMO_MODE` 404 test | backend-developer | AD1-3 | S | F10 |
+| 16 | ⏳ | AD1-7 | Mid-way review of AD1: `code-reviewer` and `security-review` (D13) | code-reviewer | AD1-6 | S | F10 |
+| 17 | ⏳ | AD2-1 | Product list API and screen: search, filters, sort, bulk select | backend-developer, developer | AD1 | M | F11 |
+| 18 | ⏳ | AD2-2 | Product editor API and screen, drafts, SEO preview, revision check | backend-developer, developer | AD2-1, D6 | L | F11 |
+| 19 | ⏳ | AD2-3 | R2 bucket (owner OK), safe upload route, gallery with reorder, alt text, crop | backend-developer, developer | AD2-2 | L | F11 |
+| 20 | ⏳ | AD2-4 | Inline and bulk price and stock edit with preview and Undo; stock movements | backend-developer, developer | AD2-2 | M | F11 |
+| 21 | ⏳ | AD2-5 | Category tree editor | backend-developer, developer | AD2-1 | M | F11 |
+| 22 | ⏳ | AD2-6 | Duplicate, save and add another, catalogue health list | developer | AD2-2 | S | F11 |
+| 23 | ⏳ | AD2-7 | CSV import (dry run first) and export | backend-developer, developer | AD2-4 | M | F11 |
+| 24 | ⏳ | AD2-8 | Variants, if D6 says now (migration, editor, storefront change) | backend-developer, developer | D6 | L | F11 |
+| 25 | ⏳ | AD3-1 | Checkpoint: the checkout section's order schema is merged and agreed (D2) | project-manager | checkout section | S | F12 |
+| 26 | ⏳ | AD3-2 | Order queue and detail, status flow, timeline, notes | backend-developer, developer | AD3-1 | L | F12 |
+| 27 | ⏳ | AD3-3 | Atomic stock with orders (decrement on placement, restock on cancel), race tests | backend-developer | AD3-2 | M | F12 |
+| 28 | ⏳ | AD3-4 | Batch confirm, pack, print slips and labels | developer | AD3-2 | M | F12 |
+| 29 | ⏳ | AD3-5 | COD tracking and daily cash totals | backend-developer, developer | AD3-2 | M | F12 |
+| 30 | ⏳ | AD3-6 | Message templates with click-to-send links | developer | AD3-2 | S | F12 |
+| 31 | ⏳ | AD3-7 | Returns queue with policy rules; warranty claims | backend-developer, developer | AD3-3 | L | F12 |
+| 32 | ⏳ | AD3-8 | Manual order entry; edit before shipping | backend-developer, developer | AD3-3 | M | F12 |
+| 33 | ⏳ | AD3-9 | Mid-way review of AD3: money, stock, permissions (D13) | code-reviewer | AD3-8 | S | F12 |
+| 34 | ⏳ | AD4-1 | Customer directory, profile, notes, tags | backend-developer, developer | AD3-2 | M | F13 |
+| 35 | ⏳ | AD4-2 | Account help; block with reason and order-time warning | backend-developer, developer | AD4-1 | M | F13 |
+| 36 | ⏳ | AD4-3 | Data requests: export and delete or anonymise | backend-developer | AD4-1 | M | F13 |
+| 37 | ⏳ | AD5-1 | Today inbox and strip | backend-developer, developer | AD2, AD3 | L | F14 |
+| 38 | ⏳ | AD5-2 | Sales and product reports (Recharts, table alternatives) | developer | AD5-1 | M | F14 |
+| 39 | ⏳ | AD5-3 | Search insight counter and panel | backend-developer, developer | AD5-1 | S | F14 |
+| 40 | ⏳ | AD6-1 | Settings store with history; delivery, payment, shop details | backend-developer, developer | AD1 | M | F15 |
+| 41 | ⏳ | AD6-2 | Move `POLICY` from code to settings; storefront reads it | backend-developer, developer | AD6-1 | M | F15 |
+| 42 | ⏳ | AD6-3 | Announcement bar, homepage picks, policy page editor | developer | AD6-2 | M | F15 |
+| 43 | ⏳ | AD6-4 | Audit log viewer and export | developer | AD1-2 | S | F15 |
+| 44 | ⏳ | AD7-1 | Cron jobs with fixed-clock tests | backend-developer | AD3, AD6 | M | F15 |
+| 45 | ⏳ | AD7-2 | Email notifications and daily summary (D3: in-app and click-to-send first) | backend-developer | AD7-1 | M | F15 |
+| 46 | ⏳ | AD7-3 | New-order alert by polling, tab badge | developer | AD3-2 | S | F12 |
+| 47 | ⏳ | AD7-4 | Barcode scan to pack | developer | AD3-4 | M | F12 |
+| 48 | ⏳ | AD7-5 | AI assist (opt-in, proposals only, D7) | backend-developer, developer | AD2 | L | F15 |
+| 49 | ⏳ | AD8-1 | Review gate for the admin dashboard: code-reviewer and ux-reviewer, then qa-tester | review agents | AD7 | M | F10 to F15 |
+| 50 | ⏳ | AD8-2 | Owner approves commits, PR, backup, remote migrations, secrets, deploy | owner, devops | AD8-1 | S |  |
 
 **Small follow-ups** (picked up when their area is next touched): {{FOLLOW_UPS}}.
 
@@ -67,11 +119,17 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | --- | --- | --- |
 | M1-1 | {{ACCEPTANCE_CRITERIA}} | {{FILES}} |
 
+### Admin dashboard (AD0 to AD8)
+
+Full scope, feature list, data outline and security rules: [`design/admin-dashboard-roadmap.md`](./design/admin-dashboard-roadmap.md) (the "Done when" for each task is its row in section 9 of that file, plus the checks in `WORKFLOW.md` §2). Order: AD1 and AD2 can start now; AD3 waits for the checkout section's order schema (AD3-1). One review gate for the whole section after AD7, with extra backend reviews after AD1 and AD3.
+
 ## Owner decisions
 
 | Date | Decision |
 | --- | --- |
 | 2026-12-12 | One build task at a time. Reviewer and QA agents run once per finished big section (a review gate), not after every task. Results must still follow every rule in this template. |
+| 2026-12-21 | Admin dashboard: roles are customer and admin only (no staff role for now). |
+| 2026-12-21 | Admin dashboard plan approved with every recommendation D2 to D13: orders schema shared with checkout; in-app alerts and click-to-send messages before email; an R2 bucket for photos; manual courier handoff first; AI assist opt-in and last; synthetic demo customers on demo and local only; stock decreases when an order is placed; refunds are recorded, money moves outside the app; admin lives at `/admin` in the same Worker; admins sign in with Google or TOTP, 12-hour session; extra reviews after AD1 and AD3. D6 (variants) is still to be settled before AD2-2: the recommendation is conditional. |
 | {{DATE}} | Never generate PNGs. Screenshots only as compressed JPEG (quality 60, CSS scale), few, after text checks. |
 | {{DATE}} | Keep every shadcn component and brand file, even unused ones. |
 | {{DATE}} | Seed and demo data come from real public content, never invented; one demo account per role, only when `DEMO_MODE` is on. |
@@ -85,6 +143,8 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | Parallel build agents editing the same files | One build task at a time |
 | A public site launches but can't be found (no Search Console, sitemap or meta tags; every URL the same `index.html`) | Record the two early decisions in `SEO_AND_DISCOVERABILITY.md` in `GUIDE.md` at the start; run the guide at launch with the compliance check |
 | Public release without the compliance check (privacy, cookies, consents, deletion, accessibility, licences) | Before the first public release, the owner asks `project-manager` to turn `docs/PRE_LAUNCH_COMPLIANCE_CHECKLIST.md` into a release task; not earlier |
+| Admin orders screens start before checkout and its order tables exist | AD1 and AD2 do not need orders; AD3 starts only after the AD3-1 checkpoint |
+| Variants decided too late change stock, cart and orders | Settle D6 before AD2-2 |
 | The dev server sometimes stops answering on `127.0.0.1` | Use http://[::1]:5173 or restart `pnpm dev` |
 
 ## Log
@@ -92,3 +152,4 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | Date | Update |
 | --- | --- |
 | {{DATE}} | Project created from the project starter: app shell, design system, agents, Worker with `/api/health`; typecheck, lint, test and build pass. |
+| 2026-12-21 | Admin dashboard planned and approved (`docs/design/admin-dashboard-roadmap.md`): milestones AD0 to AD8 added; nothing built yet. |

@@ -79,6 +79,7 @@ const GOOGLE_MESSAGES: Record<(typeof GOOGLE_ERRORS)[number], string> = {
   busy: "Too many attempts. Wait a few minutes and try again.",
   unavailable:
     "Google sign-in isn't available right now. Use your email and password.",
+  disabled: "This account is turned off. Ask an admin to turn it back on.",
 }
 
 export function googleErrorMessage(search: string) {

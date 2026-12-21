@@ -87,3 +87,21 @@ export async function hashToken(token: string) {
   )
   return Array.from(digest, (b) => b.toString(16).padStart(2, "0")).join("")
 }
+
+// No 0/O, 1/l/I: easy to read out loud or copy from a note.
+const READABLE = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+/** A temporary password for an invite or a reset: readable characters, drawn
+ *  without modulo bias (bytes that would favour the first characters are
+ *  skipped). 12 characters is about 70 bits. */
+export function temporaryPassword(length = 12) {
+  const limit = 256 - (256 % READABLE.length)
+  let out = ""
+  while (out.length < length) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(32))) {
+      if (byte < limit && out.length < length)
+        out += READABLE[byte % READABLE.length]
+    }
+  }
+  return out
+}

@@ -132,12 +132,20 @@ google.get("/auth/google/callback", async (c) => {
 async function signInWithGoogle(
   c: Context<AppEnv>,
   identity: GoogleIdentity
-): Promise<"ok" | "link" | "failed"> {
+): Promise<"ok" | "link" | "failed" | "disabled"> {
   const db = c.env.DB
   if (identity.email.length > AUTH_LIMITS.emailMax) return "failed"
 
   const known = await findLinkedUser(db, identity.subject)
   if (known) {
+    // A turned-off account gets no session (and no cookie), only the reason.
+    const off = await db
+      .prepare(
+        "SELECT 1 AS off FROM users WHERE id = ? AND disabled_at IS NOT NULL"
+      )
+      .bind(known)
+      .first()
+    if (off) return "disabled"
     await startSession(c, known)
     return "ok"
   }

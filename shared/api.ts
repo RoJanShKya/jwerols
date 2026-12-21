@@ -144,7 +144,15 @@ export const AUTH_LIMITS = {
 export const ROLES = ["customer", "admin"] as const
 export type Role = (typeof ROLES)[number]
 
-export type AuthUser = { id: string; name: string; email: string; role: Role }
+export type AuthUser = {
+  id: string
+  name: string
+  email: string
+  role: Role
+  // True while the password is a temporary one an admin handed over: the app
+  // sends the person to "choose a new password" and nothing else works yet.
+  mustChangePassword: boolean
+}
 
 // GET /api/auth/me: `user` is null when nobody is signed in (not an error).
 export type MeResponse = { user: AuthUser | null }
@@ -155,6 +163,49 @@ export type AuthResponse = {
   /** True when this login also connected a waiting Google account. */
   googleLinked?: boolean
 }
+
+// Temporary passwords (invites and resets) work for this long.
+export const TEMP_PASSWORD_HOURS = 72
+
+// POST /api/auth/password: change your own password. Other sign-ins of the
+// same account end; this one stays.
+export type ChangePasswordRequest = {
+  currentPassword: string
+  newPassword: string
+}
+
+// An account as the admin list shows it (the list holds admins; a role change
+// can answer with the same shape for someone who is now a customer).
+export type AdminAccount = {
+  id: string
+  name: string
+  email: string
+  role: Role
+  createdAt: string
+  // Set when the account is turned off.
+  disabledAt: string | null
+  // True until the person has chosen their own password (an invite or reset
+  // that hasn't been used yet, or has run out).
+  passwordPending: boolean
+  // When the temporary password stops working; null once it is changed.
+  passwordExpiresAt: string | null
+}
+// GET /api/admin/admins
+export type AdminListResponse = { admins: AdminAccount[] }
+
+// POST /api/admin/admins { name, email }: creates a new admin account with a
+// temporary password. An email that already has an account is refused (see
+// worker/routes/admin-users.ts for why).
+// POST /api/admin/users/:id/temporary-password answers the same way.
+// The password is shown once, here; the server keeps only its hash.
+export type TemporaryPasswordResponse = {
+  admin: AdminAccount
+  temporaryPassword: string
+}
+
+// PATCH /api/admin/users/:id/role { role }, POST .../deactivate and
+// .../reactivate answer with the account after the change.
+export type AdminAccountResponse = { admin: AdminAccount }
 
 // GET /api/admin/me: the signed-in admin (401 signed out, 403 for a customer).
 export type AdminMeResponse = { user: AuthUser }
@@ -171,5 +222,6 @@ export const GOOGLE_ERRORS = [
   "link", // that email has a password account: log in to connect Google
   "busy", // too many attempts from this address
   "unavailable", // Google sign-in isn't set up
+  "disabled", // this account has been turned off
 ] as const
 export type GoogleError = (typeof GOOGLE_ERRORS)[number]

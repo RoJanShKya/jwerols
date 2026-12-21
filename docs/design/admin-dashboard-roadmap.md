@@ -196,7 +196,7 @@ Migrations are new numbered files, never edits; numbers below are provisional, b
 | --- | --- | --- |
 | 0006 | **Built (AD1-1):** `users.role` (`customer`, `admin`, default `customer`; a `CHECK` list so a new role is one migration) | AD1 |
 | 0007 | **Built (AD1-2):** `audit_log` (id, at, actor_id, action, entity, entity_id, before_json, after_json), append-only | AD1 |
-| next free | `users.disabled_at` and `users.must_change_password` | AD1-3 |
+| 0008 | **Built (AD1-3):** `users.disabled_at`, `users.must_change_password`, `users.temp_password_expires_at` | AD1 |
 | 0007 | `settings` (key, value, updated_by, updated_at) and `settings_history`; `stock_movements` | AD2, AD6 |
 | 0008 | R2 media rows: `product_images` gets size, width, height, `r2_key` (url stays for seeded images) | AD2 |
 | 0009 | Orders tables **come from the checkout section** (`orders`, `order_items`, `order_events`, `payments`); admin adds `order_notes`, `cod_collections`, `returns`, `warranty_claims` | AD3 |

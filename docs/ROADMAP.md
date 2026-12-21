@@ -56,7 +56,7 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 8 | ⏳ | AD0-2 | Research: admin inbox, bulk edit and order-flow patterns; Nepal courier and COD practice (`docs/RESEARCH.md`) | product-designer | AD0-1 | M | F10 |
 | 9 | ⏳ | AD0-3 | Flows and low-fidelity screens: Today, Orders, product editor; notes in `DESIGN_SYSTEM.md` §22 | product-designer | AD0-2 | M | F10 |
 | 10 | ✅ | AD1-1 | Migration 0006 (roles, audit log), `requireRole`, first-admin script, refusal tests | backend-developer | AD0-1 | M | F10 |
-| 11 | ⏳ | AD1-2 | Audit helper used inside write batches, with tests | backend-developer | AD1-1 | S | F10 |
+| 11 | ✅ | AD1-2 | Audit helper used inside write batches, with tests | backend-developer | AD1-1 | S | F10 |
 | 12 | ⏳ | AD1-3 | Admin invites, temporary passwords, promote or demote, last-admin guard | backend-developer | AD1-2 | M | F10 |
 | 13 | ⏳ | AD1-4 | Admin session hardening, re-auth for risky actions (D12) | backend-developer | AD1-3 | M | F10 |
 | 14 | ⏳ | AD1-5 | Admin shell: routes, role-gated `NAV`, breadcrumbs, ⌘K, lazy loaded | developer | AD0-3, AD1-1 | M | F10 |
@@ -154,3 +154,4 @@ Full scope, feature list, data outline and security rules: [`design/admin-dashbo
 | {{DATE}} | Project created from the project starter: app shell, design system, agents, Worker with `/api/health`; typecheck, lint, test and build pass. |
 | 2026-12-21 | Admin dashboard planned and approved (`docs/design/admin-dashboard-roadmap.md`): milestones AD0 to AD8 added; nothing built yet. |
 | 2026-12-21 | AD1-1 built on `dksk/feat/admin-foundation` (not committed yet): migration 0006 adds `users.role` (customer, admin), `requireRole`, `/api/admin/*` guard with `GET /api/admin/me`, `role` in the signed-in user, `scripts/make-admin.mjs`, 9 new tests. Typecheck, lint, test (125) and build pass. Migration numbers are claimed by whoever merges first (parallel device). |
+| 2026-12-21 | AD1-2 built on `dksk/feat/admin-foundation` (not committed yet): migration 0007 `audit_log` (append-only by trigger), `worker/audit.ts` (`auditStatement` goes in the same `db.batch` as the change, writes only if the change happened, hides secrets, caps size), 9 tests. Typecheck, lint, test (134) and build pass. Known gap: the first admin made by `scripts/make-admin.mjs` is not audited yet; admin changes through the API will be (AD1-3). |

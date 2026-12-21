@@ -56,9 +56,15 @@ describe("the admin guard", () => {
     // The guard covers the whole prefix, including paths that don't exist
     // yet and every method, so a future route can't be left open.
     for (const method of ["POST", "PUT", "PATCH", "DELETE"] as const) {
-      const res = await send<Failure>(env, method, "/admin/anything", {}, {
-        cookie,
-      })
+      const res = await send<Failure>(
+        env,
+        method,
+        "/admin/anything",
+        {},
+        {
+          cookie,
+        }
+      )
       expect(res.status, method).toBe(403)
     }
     const unknown = await api<Failure>(env, "/admin/anything/at/all", {
@@ -100,10 +106,16 @@ describe("the admin guard", () => {
   it("keeps the existing cross-site protection on top of the guard", async () => {
     const { cookie } = await customer("csrf@example.com")
     await setRole("csrf@example.com", "admin")
-    const res = await send<Failure>(env, "POST", "/admin/anything", {}, {
-      cookie,
-      headers: { Origin: "https://evil.test" },
-    })
+    const res = await send<Failure>(
+      env,
+      "POST",
+      "/admin/anything",
+      {},
+      {
+        cookie,
+        headers: { Origin: "https://evil.test" },
+      }
+    )
     expect(res.status).toBe(403)
     expect(res.body.error).toMatch(/own pages/i)
   })

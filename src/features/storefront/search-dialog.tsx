@@ -7,7 +7,19 @@ import {
   type RefObject,
 } from "react"
 import { Command as Cmdk } from "cmdk"
-import { Clock, LayoutGrid, Search, Trash2, X } from "lucide-react"
+import {
+  Clock,
+  Heart,
+  Info,
+  LayoutGrid,
+  Search,
+  Store,
+  Trash2,
+  UserPlus,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react"
 import {
   LIMITS,
   type CategoriesResponse,
@@ -26,6 +38,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Kbd } from "@/components/ui/kbd"
+import { POPULAR_SEARCHES } from "@/features/storefront/data"
+import { useAuth } from "@/lib/auth"
 import { cleanQuery, formatNpr, searchPath, shopPath } from "@/lib/catalogue"
 import { useLatest, useResource } from "@/lib/resource"
 import { navigate } from "@/lib/route"
@@ -135,6 +149,119 @@ function BrowseGroup({
   )
 }
 
+// A few ready-made searches, so nobody has to start from a blank box. They sit
+// side by side like tags, and the arrow keys still go through them in order.
+function PopularGroup({ go }: { go: (to: string) => void }) {
+  return (
+    <CommandGroup heading="Popular searches">
+      <div className="flex flex-wrap gap-2 px-2 pt-1 pb-2">
+        {POPULAR_SEARCHES.map((term) => (
+          <Cmdk.Item
+            key={term}
+            value={`popular:${term}`}
+            onSelect={() => go(searchPath(term))}
+            className="inline-flex min-h-11 cursor-pointer items-center rounded-lg border bg-background px-3.5 text-sm font-medium outline-none select-none md:min-h-8 md:px-3 data-selected:bg-muted"
+          >
+            {term}
+          </Cmdk.Item>
+        ))}
+      </div>
+    </CommandGroup>
+  )
+}
+
+type PageLink = {
+  label: string
+  to: string
+  icon: LucideIcon
+  // Other words someone might type to look for it.
+  words: string
+}
+
+// The places on the site that are not products or categories. What is offered
+// depends on whether the person is signed in.
+function usePages(): PageLink[] {
+  const { user } = useAuth()
+  return [
+    {
+      label: "All products",
+      to: "/shop",
+      icon: Store,
+      words: "shop catalogue browse everything",
+    },
+    {
+      label: "Wishlist",
+      to: "/account/wishlist",
+      icon: Heart,
+      words: "saved favourites hearts liked",
+    },
+    user
+      ? {
+          label: "My account",
+          to: "/account",
+          icon: UserRound,
+          words: "profile name password security devices",
+        }
+      : {
+          label: "Log in",
+          to: "/login",
+          icon: UserRound,
+          words: "sign in account",
+        },
+    ...(user
+      ? []
+      : [
+          {
+            label: "Create an account",
+            to: "/signup",
+            icon: UserPlus,
+            words: "sign up register join",
+          },
+        ]),
+    {
+      label: "About",
+      to: "/#about",
+      icon: Info,
+      words: "about us story who we are",
+    },
+  ]
+}
+
+// Pages whose name or keywords contain every word typed. With nothing typed
+// (`words` empty) they are all shown.
+function PagesGroup({
+  words,
+  heading,
+  go,
+}: {
+  words: string[]
+  heading: string
+  go: (to: string) => void
+}) {
+  const pages = usePages().filter((page) => {
+    const text = `${page.label} ${page.words}`.toLowerCase()
+    return words.every((word) => text.includes(word))
+  })
+  if (pages.length === 0) return null
+  return (
+    <CommandGroup heading={heading}>
+      {pages.map((page) => (
+        <Cmdk.Item
+          key={page.to}
+          value={`page:${page.to}`}
+          onSelect={() => go(page.to)}
+          className={ROW}
+        >
+          <page.icon aria-hidden="true" className={ROW_ICON} />
+          <span className="truncate">
+            <Highlight text={page.label} terms={words} />
+          </span>
+        </Cmdk.Item>
+      ))}
+    </CommandGroup>
+  )
+}
+
 function SearchField({
   text,
   onText,
@@ -151,7 +278,7 @@ function SearchField({
         ref={inputRef}
         value={text}
         onValueChange={onText}
-        placeholder="Search products"
+        placeholder="Search products and categories"
         autoComplete="off"
         autoCorrect="off"
         autoCapitalize="none"
@@ -197,7 +324,9 @@ function IdleView({ go }: { go: (to: string) => void }) {
           ))}
         </CommandGroup>
       )}
+      <PopularGroup go={go} />
       <BrowseGroup sections={sections} go={go} />
+      <PagesGroup words={[]} heading="Go to" go={go} />
       {recent.length > 0 && (
         <CommandGroup>
           {/* A row, not a button in a heading: headings are hidden from
@@ -212,11 +341,6 @@ function IdleView({ go }: { go: (to: string) => void }) {
             Clear recent searches
           </Cmdk.Item>
         </CommandGroup>
-      )}
-      {recent.length === 0 && sections.length === 0 && (
-        <p className="px-3 py-6 text-center text-sm text-muted-foreground">
-          Type a few words, like a material, colour or kind of jewellery.
-        </p>
       )}
     </>
   )
@@ -295,6 +419,7 @@ function NoMatches({ q, go }: { q: string; go: (to: string) => void }) {
       <p className="px-3 py-3 text-sm text-muted-foreground">
         Nothing matches “{q}”. Check the spelling or try fewer words.
       </p>
+      <PopularGroup go={go} />
       <BrowseGroup sections={sections} go={go} />
     </>
   )
@@ -358,6 +483,12 @@ function MatchesView({
         </CommandGroup>
       )}
 
+      <PagesGroup
+        words={q.toLowerCase().split(/\s+/).filter(Boolean)}
+        heading="Pages"
+        go={go}
+      />
+
       {data && !pending && data.total === 0 && <NoMatches q={q} go={go} />}
     </div>
   )
@@ -411,7 +542,7 @@ function SearchPanel({
     <Command
       shouldFilter={false}
       loop
-      label="Search products"
+      label="Search"
       className={cn(
         "bg-transparent p-0",
         !ready && !navigating && "[&_[data-selected=true]]:bg-transparent!"
@@ -468,10 +599,11 @@ export function SearchDialog({
         finalFocus={() => !navigated.current}
         className="top-3 max-w-[calc(100%-1.5rem)] translate-y-0 gap-0 overflow-hidden p-0 sm:top-[12vh] sm:max-w-xl"
       >
-        <DialogTitle className="sr-only">Search products</DialogTitle>
+        <DialogTitle className="sr-only">Search</DialogTitle>
         <DialogDescription className="sr-only">
-          Type to see matching products. Press Enter to see all results, or use
-          the arrow keys to choose a suggestion.
+          Type to see matching products, categories and pages, or choose a
+          popular search. Press Enter to see all results, or use the arrow keys
+          to choose a suggestion.
         </DialogDescription>
         <SearchPanel
           inputRef={inputRef}

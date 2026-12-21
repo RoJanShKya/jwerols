@@ -139,7 +139,12 @@ export const AUTH_LIMITS = {
   passwordMax: 128,
 } as const
 
-export type AuthUser = { id: string; name: string; email: string }
+// Who a person is on the site. The server reads it from the database on every
+// request; the app only uses it to hide what a role can't use.
+export const ROLES = ["customer", "admin"] as const
+export type Role = (typeof ROLES)[number]
+
+export type AuthUser = { id: string; name: string; email: string; role: Role }
 
 // GET /api/auth/me: `user` is null when nobody is signed in (not an error).
 export type MeResponse = { user: AuthUser | null }
@@ -150,6 +155,9 @@ export type AuthResponse = {
   /** True when this login also connected a waiting Google account. */
   googleLinked?: boolean
 }
+
+// GET /api/admin/me: the signed-in admin (401 signed out, 403 for a customer).
+export type AdminMeResponse = { user: AuthUser }
 
 /** Which sign-in methods are switched on (GET /api/auth/providers). */
 export type ProvidersResponse = { google: boolean }

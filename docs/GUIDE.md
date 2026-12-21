@@ -59,7 +59,7 @@ Scope for now: *what's deliberately left out, so nobody builds it by accident.*
 | Role | Can |
 | --- | --- |
 | customer | Browse, search, order, and manage their own account and orders |
-| admin | Everything a customer can, plus the whole admin dashboard (`/admin`): products, orders, customers, settings, audit log. Planned: the `role` column does not exist yet (migration 0006, AD1-1) |
+| admin | Everything a customer can, plus the whole admin dashboard (`/admin`): products, orders, customers, settings, audit log. Built, unreleased: `users.role` (migration 0006); the dashboard itself is planned. The server checks the role on every `/api/admin/*` request; sign-up can never set it |
 
 The UI hides what a role can't use, but the Worker enforces every rule.
 
@@ -158,6 +158,7 @@ Stack: Vite, React 19, TypeScript, Tailwind CSS v4, Base UI/shadcn; Hono on Clou
 | Typecheck · lint · test · build | `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm build` |
 | Worker types after editing `wrangler.jsonc` | `pnpm cf-typegen` |
 | Local database: migrate (once D1 is on) | `pnpm db:migrate:local` |
+| Make an existing account the first admin (`--remote` changes the live database: owner approves) | `node scripts/make-admin.mjs <email>` |
 
 Copy `.dev.vars.example` to `.dev.vars` (`ENVIRONMENT=development`) and add local secrets there; every setting is listed in [`ENV_AND_SECRETS.md`](./ENV_AND_SECRETS.md). Never commit `.dev.vars`, keys or `.pem` files. Local demo data: `scripts/seed-local.sql` (idempotent, real public content, one demo account per role; see [`BACKEND_CLOUDFLARE.md` §2](./BACKEND_CLOUDFLARE.md#seeds-and-demo-accounts)).
 

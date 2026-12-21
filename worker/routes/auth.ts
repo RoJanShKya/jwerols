@@ -6,6 +6,7 @@ import {
   AUTH_LIMITS,
   type AuthResponse,
   type MeResponse,
+  type Role,
 } from "../../shared/api"
 import { endSession, sessionUser, startSession } from "../auth"
 import { finishLink } from "../google-link"
@@ -125,7 +126,7 @@ auth.post("/auth/signup", async (c) => {
     throw error
   }
   return c.json<AuthResponse>(
-    { user: { id, name: body.name, email: body.email } },
+    { user: { id, name: body.name, email: body.email, role: "customer" } },
     201
   )
 })
@@ -148,7 +149,7 @@ auth.post("/auth/login", async (c) => {
 
   const user = await db
     .prepare(
-      `SELECT id, name, email, password_hash, password_salt, password_iterations
+      `SELECT id, name, email, role, password_hash, password_salt, password_iterations
          FROM users WHERE email = ?`
     )
     .bind(body.email)
@@ -156,6 +157,7 @@ auth.post("/auth/login", async (c) => {
       id: string
       name: string
       email: string
+      role: Role
       password_hash: string
       password_salt: string
       password_iterations: number
@@ -181,7 +183,7 @@ auth.post("/auth/login", async (c) => {
   // A Google account may be waiting for exactly this login (google-link.ts).
   const googleLinked = await finishLink(c, user)
   return c.json<AuthResponse>({
-    user: { id: user.id, name: user.name, email: user.email },
+    user: { id: user.id, name: user.name, email: user.email, role: user.role },
     ...(googleLinked ? { googleLinked } : {}),
   })
 })

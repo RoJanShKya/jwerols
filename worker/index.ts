@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import type { HealthResponse } from "../shared/api"
 import { HttpError, type AppEnv } from "./http"
 import { sameOrigin } from "./csrf"
+import { admin } from "./routes/admin"
 import { auth } from "./routes/auth"
 import { google } from "./routes/google"
 import { catalogue } from "./routes/catalogue"
@@ -27,6 +28,9 @@ app.route("/", auth)
 
 // Sign in with Google: start, callback and which providers are switched on.
 app.route("/", google)
+
+// The admin dashboard: every /api/admin/* route needs the admin role.
+app.route("/", admin)
 
 // Add routes here, e.g. app.route("/", items) from worker/routes/items.ts.
 // Validate every request body with zod; never trust who the client says it is.

@@ -190,11 +190,12 @@ Priority: **P0** the admin can't run the shop without it · **P1** removes real 
 
 ## 7. Data and API additions (outline, finalised by `backend-developer`)
 
-Migrations are new numbered files after 0005, never edits; each is tested fresh and on existing data. Remote runs need a backup and the owner's go-ahead.
+Migrations are new numbered files, never edits; numbers below are provisional, because two devices work in parallel and the first branch to merge keeps its number; each is tested fresh and on existing data. Remote runs need a backup and the owner's go-ahead.
 
 | Migration | Adds | For |
 | --- | --- | --- |
-| 0006 | `users.role` (`customer`, `admin`, default `customer`; a `CHECK` list so a new role is one migration), `users.disabled_at`, `users.must_change_password`; `audit_log` (id, actor_id, action, entity, entity_id, before, after, at) | AD1 |
+| 0006 | **Built (AD1-1):** `users.role` (`customer`, `admin`, default `customer`; a `CHECK` list so a new role is one migration) | AD1 |
+| next free | `audit_log` (id, actor_id, action, entity, entity_id, before, after, at); then `users.disabled_at` and `users.must_change_password` | AD1-2, AD1-3 |
 | 0007 | `settings` (key, value, updated_by, updated_at) and `settings_history`; `stock_movements` | AD2, AD6 |
 | 0008 | R2 media rows: `product_images` gets size, width, height, `r2_key` (url stays for seeded images) | AD2 |
 | 0009 | Orders tables **come from the checkout section** (`orders`, `order_items`, `order_events`, `payments`); admin adds `order_notes`, `cod_collections`, `returns`, `warranty_claims` | AD3 |

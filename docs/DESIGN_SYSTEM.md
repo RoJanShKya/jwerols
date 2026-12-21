@@ -596,6 +596,8 @@ Record patterns specific to this app and the owner's feedback here, newest first
 
 | Date | Feedback or pattern |
 | --- | --- |
+| 2026-12-21 | **Search box starts with choices, not a blank field.** Before typing it offers Recent searches, Popular searches (tags, `POPULAR_SEARCHES` in `data.ts`: picked from the brief, not counted, so say "popular" only until real search numbers replace it), Browse (categories with products) and Go to (pages). Typing adds matching Categories, Products and Pages; no match still offers the popular searches. |
+| 2026-12-21 | **Wishlist heart.** A save toggle on product photos (top-right, 10 px corners, 44 px on touch, `aria-pressed`, label "Save {name} to wishlist") and a labelled "Save to wishlist" / "Saved to wishlist" button on the product page. Saved = filled heart in `text-primary-ink`, never red (§1.3). Saving is instant and announced; removing shows an Undo toast (§3.17). Signed out, it goes to log in and back. Word to use everywhere: **Wishlist**. |
 | {{DATE}} | {{FEEDBACK}} |
 
 Standing feedback carried over from earlier projects:

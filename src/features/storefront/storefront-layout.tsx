@@ -27,6 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { CartSuggestions } from "@/features/storefront/cart-suggestions"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
 import {
   SLIDE_ITEM,
@@ -217,8 +218,14 @@ function MobileMenu() {
   )
 }
 function CartSheet() {
+  // Open for one path only, so going to another page closes it.
+  const path = usePath()
+  const [openPath, setOpenPath] = useState<string | null>(null)
   return (
-    <Sheet>
+    <Sheet
+      open={openPath === path}
+      onOpenChange={(next) => setOpenPath(next ? path : null)}
+    >
       <SheetTrigger
         render={
           <Button
@@ -238,12 +245,7 @@ function CartSheet() {
             The items you are about to order.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-4 py-8 text-center">
-          <p className="text-sm font-medium">Your cart is empty</p>
-          <p className="mt-1 text-meta text-muted-foreground">
-            {SHOP_FACTS.delivery}
-          </p>
-        </div>
+        <CartSuggestions />
       </SheetContent>
     </Sheet>
   )

@@ -145,6 +145,7 @@ Stack: Vite, React 19, TypeScript, Tailwind CSS v4, Base UI/shadcn; Hono on Clou
 
 | Task | Command |
 | --- | --- |
+| First time on a new device (installs, creates `.dev.vars` and asks for the Google values, builds the local database, starts the app) | `pnpm bootstrap` (`--no-dev` to not start it) |
 | Run app and API (http://localhost:5173) | `pnpm dev` |
 | Typecheck · lint · test · build | `pnpm typecheck` · `pnpm lint` · `pnpm test` · `pnpm build` |
 | Worker types after editing `wrangler.jsonc` | `pnpm cf-typegen` |

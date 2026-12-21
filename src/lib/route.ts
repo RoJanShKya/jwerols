@@ -18,6 +18,8 @@ export type Route =
   | { name: "product"; slug: string }
   | { name: "login" }
   | { name: "signup" }
+  // The signed-in person's account: /account (the profile).
+  | { name: "account" }
   | { name: "welcome" }
   | { name: "not-found" }
 
@@ -27,6 +29,7 @@ const STATIC: Record<string, Route> = {
   "/search": { name: "search" },
   "/login": { name: "login" },
   "/signup": { name: "signup" },
+  "/account": { name: "account" },
   "/welcome": { name: "welcome" },
 }
 

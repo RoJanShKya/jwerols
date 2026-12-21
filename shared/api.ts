@@ -165,3 +165,14 @@ export const GOOGLE_ERRORS = [
   "unavailable", // Google sign-in isn't set up
 ] as const
 export type GoogleError = (typeof GOOGLE_ERRORS)[number]
+
+// The signed-in person's account page (GET and PATCH /api/account/profile).
+export type AccountProfile = {
+  id: string
+  name: string
+  email: string
+  // ISO time the account was created.
+  createdAt: string
+  // True when a Google account is connected to this one.
+  googleLinked: boolean
+}

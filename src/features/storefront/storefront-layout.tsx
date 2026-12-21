@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { LogOut, ShoppingBag, User } from "lucide-react"
+import { LogOut, ShoppingBag, User, UserRound } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
@@ -39,7 +39,13 @@ import { signOut, useAuth } from "@/lib/auth"
 import { useHashScroll } from "@/lib/hash-scroll"
 import { FADE } from "@/lib/motion"
 import { notify, notifyError } from "@/lib/notify"
-import { onLinkClick, usePath, useRoute, useSearch } from "@/lib/route"
+import {
+  navigate,
+  onLinkClick,
+  usePath,
+  useRoute,
+  useSearch,
+} from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
@@ -314,6 +320,10 @@ function AccountMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate("/account")}>
+          <UserRound aria-hidden="true" />
+          My account
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => void handleSignOut()}>
           <LogOut aria-hidden="true" />
           Sign out

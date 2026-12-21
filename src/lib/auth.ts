@@ -1,7 +1,7 @@
 import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
 
 import { post } from "@/lib/api"
-import { setResource, useResource } from "@/lib/resource"
+import { setResource, updateResource, useResource } from "@/lib/resource"
 
 // Who is signed in. The answer comes from GET /api/auth/me (the cookie is
 // HttpOnly, so the page can't read it itself) and is shared by every part of
@@ -36,6 +36,13 @@ export async function signUp(name: string, email: string, password: string) {
     password,
   })
   setResource<MeResponse>(ME, { user })
+}
+
+// After the person changes their name, so the menu and every page show it.
+export function renameUser(name: string) {
+  updateResource<MeResponse>(ME, (me) => ({
+    user: me.user ? { ...me.user, name } : null,
+  }))
 }
 
 export async function signOut() {

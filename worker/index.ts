@@ -2,6 +2,7 @@ import { Hono } from "hono"
 import type { HealthResponse } from "../shared/api"
 import { HttpError, type AppEnv } from "./http"
 import { sameOrigin } from "./csrf"
+import { account } from "./routes/account"
 import { auth } from "./routes/auth"
 import { google } from "./routes/google"
 import { catalogue } from "./routes/catalogue"
@@ -24,6 +25,9 @@ app.route("/", catalogue)
 
 // Customer accounts: sign up, sign in, sign out, who am I.
 app.route("/", auth)
+
+// The signed-in person's own account page: profile.
+app.route("/", account)
 
 // Sign in with Google: start, callback and which providers are switched on.
 app.route("/", google)

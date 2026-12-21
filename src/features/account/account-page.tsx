@@ -7,6 +7,7 @@ import {
   PROFILE_PATH,
   ProfileSection,
 } from "@/features/account/profile-section"
+import { SecuritySection } from "@/features/account/security-section"
 import { useAuth } from "@/lib/auth"
 import { navigate } from "@/lib/route"
 import { useResource } from "@/lib/resource"
@@ -46,7 +47,12 @@ function Profile() {
     )
   }
   if (!profile.data) return <ProfileSkeleton />
-  return <ProfileSection profile={profile.data} />
+  return (
+    <div className="flex flex-col gap-5">
+      <ProfileSection profile={profile.data} />
+      <SecuritySection profile={profile.data} />
+    </div>
+  )
 }
 
 function ProfileSkeleton() {

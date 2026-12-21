@@ -129,3 +129,115 @@ describe("PATCH /account/profile", () => {
     expect(res.status).toBe(403)
   })
 })
+
+const PASSWORD = "correct horse battery"
+const NEW_PASSWORD = "a brand new passphrase"
+
+async function signIn(email: string, address: string, password = PASSWORD) {
+  return send<AuthResponse & Failure>(
+    env,
+    "POST",
+    "/auth/login",
+    { email, password },
+    { headers: { "CF-Connecting-IP": address } }
+  )
+}
+
+const changePassword = (
+  cookie: string | undefined,
+  currentPassword: string,
+  newPassword: string
+) =>
+  send<Failure>(
+    env,
+    "POST",
+    "/account/password",
+    { currentPassword, newPassword },
+    { cookie }
+  )
+
+describe("POST /account/password", () => {
+  it("needs a signed-in person", async () => {
+    const res = await changePassword(undefined, "x", NEW_PASSWORD)
+    expect(res.status).toBe(401)
+  })
+
+  it("changes the password, keeps this session and ends the others", async () => {
+    const first = await signUp("pw@example.com")
+    const other = cookieFrom(await signIn("pw@example.com", "198.51.100.200"))
+    const res = await changePassword(first.cookie, PASSWORD, NEW_PASSWORD)
+    expect(res.status).toBe(200)
+    // This browser is still signed in; the other one is not.
+    const mine = await api<AccountProfile>(env, "/account/profile", {
+      cookie: first.cookie,
+    })
+    expect(mine.status).toBe(200)
+    const theirs = await api<Failure>(env, "/account/profile", {
+      cookie: other,
+    })
+    expect(theirs.status).toBe(401)
+    // The old password no longer works, the new one does.
+    expect((await signIn("pw@example.com", "198.51.100.201")).status).toBe(401)
+    expect(
+      (await signIn("pw@example.com", "198.51.100.202", NEW_PASSWORD)).status
+    ).toBe(200)
+  })
+
+  it("refuses a wrong current password and a too short new one", async () => {
+    const { cookie } = await signUp("pwbad@example.com")
+    expect(
+      (await changePassword(cookie, "not it at all", NEW_PASSWORD)).status
+    ).toBe(400)
+    expect((await changePassword(cookie, PASSWORD, "short")).status).toBe(400)
+  })
+
+  it("slows down repeated wrong guesses", async () => {
+    const { cookie } = await signUp("pwrate@example.com")
+    let last = 0
+    for (let i = 0; i < 7; i++) {
+      last = (await changePassword(cookie, `wrong guess ${i}`, NEW_PASSWORD))
+        .status
+    }
+    expect(last).toBe(429)
+  })
+
+  it("is not available for an account connected to Google", async () => {
+    const { id, cookie } = await signUp("pwgoogle@example.com")
+    await env.DB.prepare(
+      "INSERT INTO oauth_identities (provider, subject, user_id) VALUES ('google', 'sub-account-pw', ?)"
+    )
+      .bind(id)
+      .run()
+    expect((await changePassword(cookie, PASSWORD, NEW_PASSWORD)).status).toBe(
+      409
+    )
+  })
+})
+
+describe("POST /account/sessions/end-others", () => {
+  const endOthers = (cookie?: string) =>
+    send<{ ended: number } & Failure>(
+      env,
+      "POST",
+      "/account/sessions/end-others",
+      {},
+      { cookie }
+    )
+
+  it("needs a signed-in person", async () => {
+    expect((await endOthers()).status).toBe(401)
+  })
+
+  it("ends the other sessions only, and says how many", async () => {
+    const first = await signUp("others@example.com")
+    await signIn("others@example.com", "198.51.100.210")
+    await signIn("others@example.com", "198.51.100.211")
+    const res = await endOthers(first.cookie)
+    expect(res.body.ended).toBe(2)
+    const mine = await api<AccountProfile>(env, "/account/profile", {
+      cookie: first.cookie,
+    })
+    expect(mine.status).toBe(200)
+    expect((await endOthers(first.cookie)).body.ended).toBe(0)
+  })
+})

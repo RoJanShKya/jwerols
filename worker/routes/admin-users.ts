@@ -12,7 +12,7 @@ import {
   type TemporaryPasswordResponse,
 } from "../../shared/api"
 import { auditStatement } from "../audit"
-import type { UserEnv } from "../auth"
+import { requireRecentAuth, type UserEnv } from "../auth"
 import { HttpError, parseBody } from "../http"
 import { hashPassword, temporaryPassword } from "../password"
 import { claimAttempts, tooMany } from "../rate-limit"
@@ -31,6 +31,8 @@ import { claimAttempts, tooMany } from "../rate-limit"
 //   statement also re-checks that the person making the change can still act
 //   (their session may have been ended a moment ago).
 // - A role change, turning off, or a reset ends that person's sessions.
+// - Every change needs the password typed again in the last 10 minutes
+//   (requireRecentAuth), so a stolen session can look but not change.
 // - Every change writes an audit row in the same batch. Passwords never go
 //   in it.
 // - An invite creates a new account only. An existing email is refused: our
@@ -214,7 +216,7 @@ adminUsers.get("/admin/admins", async (c) => {
 })
 
 // Invite: a new admin account with a temporary password, shown once.
-adminUsers.post("/admin/admins", async (c) => {
+adminUsers.post("/admin/admins", requireRecentAuth, async (c) => {
   const db = c.env.DB
   const actor = c.get("user")
   await limitTemporaryPasswords(db, actor.id)
@@ -279,7 +281,7 @@ adminUsers.post("/admin/admins", async (c) => {
 })
 
 // Change someone's role. Raising a customer to admin or lowering an admin.
-adminUsers.patch("/admin/users/:id/role", async (c) => {
+adminUsers.patch("/admin/users/:id/role", requireRecentAuth, async (c) => {
   const db = c.env.DB
   const actor = c.get("user")
   // The account and the body don't depend on each other: read both at once.
@@ -317,7 +319,7 @@ adminUsers.patch("/admin/users/:id/role", async (c) => {
 })
 
 // Turn an admin off: they can't sign in and their sessions end now.
-adminUsers.post("/admin/users/:id/deactivate", async (c) => {
+adminUsers.post("/admin/users/:id/deactivate", requireRecentAuth, async (c) => {
   const db = c.env.DB
   const actor = c.get("user")
   const row = await target(c)
@@ -345,7 +347,7 @@ adminUsers.post("/admin/users/:id/deactivate", async (c) => {
 })
 
 // Turn an admin back on. They sign in with the password they had.
-adminUsers.post("/admin/users/:id/reactivate", async (c) => {
+adminUsers.post("/admin/users/:id/reactivate", requireRecentAuth, async (c) => {
   const db = c.env.DB
   const actor = c.get("user")
   const row = await target(c)
@@ -382,39 +384,43 @@ adminUsers.post("/admin/users/:id/reactivate", async (c) => {
 
 // A new temporary password for an admin who lost theirs or never used the
 // invite in time. The old password stops working and their sessions end.
-adminUsers.post("/admin/users/:id/temporary-password", async (c) => {
-  const db = c.env.DB
-  const actor = c.get("user")
-  const row = await target(c)
-  if (row.role !== "admin") throw new HttpError(404, NOT_FOUND)
-  await limitTemporaryPasswords(db, actor.id)
+adminUsers.post(
+  "/admin/users/:id/temporary-password",
+  requireRecentAuth,
+  async (c) => {
+    const db = c.env.DB
+    const actor = c.get("user")
+    const row = await target(c)
+    if (row.role !== "admin") throw new HttpError(404, NOT_FOUND)
+    await limitTemporaryPasswords(db, actor.id)
 
-  const password = temporaryPassword()
-  const hashed = await hashPassword(password)
-  const [change] = await db.batch([
-    db
-      .prepare(
-        `UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3,
+    const password = temporaryPassword()
+    const hashed = await hashPassword(password)
+    const [change] = await db.batch([
+      db
+        .prepare(
+          `UPDATE users SET password_hash = ?1, password_salt = ?2, password_iterations = ?3,
                 must_change_password = 1, temp_password_expires_at = ?4
           WHERE id = ?5 AND role = 'admin' AND ${actorCanAct("?6")}`
-      )
-      .bind(
-        hashed.hash,
-        hashed.salt,
-        hashed.iterations,
-        tempExpiry(),
-        row.id,
-        actor.id
-      ),
-    ...afterChange(db, actor.id, row.id, {
-      action: "admin.password.reset",
-      entity: "user",
-      entityId: row.id,
-    }),
-  ])
-  if (change.meta.changes === 0) throw new HttpError(403, NO_ACCESS)
-  return c.json<TemporaryPasswordResponse>({
-    admin: toAccount(await mustLoad(db, row.id)),
-    temporaryPassword: password,
-  })
-})
+        )
+        .bind(
+          hashed.hash,
+          hashed.salt,
+          hashed.iterations,
+          tempExpiry(),
+          row.id,
+          actor.id
+        ),
+      ...afterChange(db, actor.id, row.id, {
+        action: "admin.password.reset",
+        entity: "user",
+        entityId: row.id,
+      }),
+    ])
+    if (change.meta.changes === 0) throw new HttpError(403, NO_ACCESS)
+    return c.json<TemporaryPasswordResponse>({
+      admin: toAccount(await mustLoad(db, row.id)),
+      temporaryPassword: password,
+    })
+  }
+)

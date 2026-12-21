@@ -1,8 +1,11 @@
 // The contract between the React app (src/) and the Worker API (worker/).
 // Both sides import these types; change them deliberately and on both sides.
 
-// Every error response: { error: "What happened and what to do" }.
-export type ApiError = { error: string }
+// Every error response: { error: "What happened and what to do" }. `code` is
+// there only when the app should react in a particular way.
+// - "reauth_required": ask for the person's password, then try again.
+export type ApiErrorCode = "reauth_required"
+export type ApiError = { error: string; code?: ApiErrorCode }
 
 // Limits used by the API (zod) and by the app's controls.
 export const LIMITS = {
@@ -206,6 +209,16 @@ export type TemporaryPasswordResponse = {
 // PATCH /api/admin/users/:id/role { role }, POST .../deactivate and
 // .../reactivate answer with the account after the change.
 export type AdminAccountResponse = { admin: AdminAccount }
+
+// Admin sessions end this long after sign-in, and are not extended by use.
+export const ADMIN_SESSION_HOURS = 12
+// A risky admin action needs the password typed again within this long.
+export const REAUTH_MINUTES = 10
+
+// POST /api/admin/reauth: type your password again to unlock risky actions
+// for REAUTH_MINUTES. `until` is when they lock again.
+export type ReauthRequest = { password: string }
+export type ReauthResponse = { until: string }
 
 // GET /api/admin/me: the signed-in admin (401 signed out, 403 for a customer).
 export type AdminMeResponse = { user: AuthUser }

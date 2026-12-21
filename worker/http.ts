@@ -1,11 +1,15 @@
 import type { z } from "zod"
 
+import type { ApiErrorCode } from "../shared/api"
+
 // Errors the API means to send: thrown anywhere in a handler, turned into
 // { error } JSON with the right status by app.onError (worker/index.ts).
 export class HttpError extends Error {
   status: 400 | 401 | 403 | 404 | 409 | 413 | 429 | 503
   // Seconds to wait before retrying (sent as Retry-After on a 429).
   retryAfter?: number
+  // Tells the app how to react, besides showing the message.
+  code?: ApiErrorCode
   constructor(
     status: HttpError["status"],
     message: string,
@@ -15,6 +19,13 @@ export class HttpError extends Error {
     this.status = status
     this.retryAfter = retryAfter
   }
+}
+
+/** A risky admin action needs the password typed again first. */
+export function reauthRequired() {
+  const error = new HttpError(403, "Confirm your password to continue.")
+  error.code = "reauth_required"
+  return error
 }
 
 export type AppEnv = { Bindings: Env }

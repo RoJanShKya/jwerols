@@ -57,7 +57,10 @@ root.notFound((c) => c.json({ error: "There's no API endpoint here." }, 404))
 root.onError((error, c) => {
   if (error instanceof HttpError) {
     if (error.retryAfter) c.header("Retry-After", String(error.retryAfter))
-    return c.json({ error: error.message }, error.status)
+    return c.json(
+      { error: error.message, ...(error.code ? { code: error.code } : {}) },
+      error.status
+    )
   }
   // Log for the owner; never send internals (stack traces, SQL) to the client.
   console.error(

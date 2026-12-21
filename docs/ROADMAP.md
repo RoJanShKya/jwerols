@@ -58,7 +58,7 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 10 | ✅ | AD1-1 | Migration 0006 (roles, audit log), `requireRole`, first-admin script, refusal tests | backend-developer | AD0-1 | M | F10 |
 | 11 | ✅ | AD1-2 | Audit helper used inside write batches, with tests | backend-developer | AD1-1 | S | F10 |
 | 12 | ✅ | AD1-3 | Admin invites, temporary passwords, promote or demote, last-admin guard | backend-developer | AD1-2 | M | F10 |
-| 13 | ⏳ | AD1-4 | Admin session hardening, re-auth for risky actions (D12) | backend-developer | AD1-3 | M | F10 |
+| 13 | ✅ | AD1-4 | Admin session hardening (12 hours, not extended), password re-check for risky admin actions (D12). Second factor and sign-in alerts split out, see follow-ups | backend-developer | AD1-3 | M | F10 |
 | 14 | ⏳ | AD1-5 | Admin shell: routes, role-gated `NAV`, breadcrumbs, ⌘K, lazy loaded; also the "choose a new password" screen an invited admin lands on (`mustChangePassword`), the admin list with invite, role, turn off and reset actions, and a copy button for the one-time temporary password | developer | AD0-3, AD1-1 | M | F10 |
 | 15 | ⏳ | AD1-6 | Demo accounts per role and seed, `DEMO_MODE` 404 test | backend-developer | AD1-3 | S | F10 |
 | 16 | ⏳ | AD1-7 | Mid-way review of AD1: `code-reviewer` and `security-review` (D13) | code-reviewer | AD1-6 | S | F10 |
@@ -97,7 +97,7 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 49 | ⏳ | AD8-1 | Review gate for the admin dashboard: code-reviewer and ux-reviewer, then qa-tester | review agents | AD7 | M | F10 to F15 |
 | 50 | ⏳ | AD8-2 | Owner approves commits, PR, backup, remote migrations, secrets, deploy | owner, devops | AD8-1 | S |  |
 
-**Small follow-ups** (picked up when their area is next touched): {{FOLLOW_UPS}}.
+**Small follow-ups** (picked up when their area is next touched): AD1-4b second factor for admins (D12 says Google or TOTP; today admins use a password, so the owner decides: require Google sign-in for admins, or build TOTP with WebCrypto), AD1-4c sign-in alerts (need email, D3), {{FOLLOW_UPS}}.
 
 *Size: S (under half a day), M (about a day), L (several days; consider splitting).*
 
@@ -145,6 +145,8 @@ Full scope, feature list, data outline and security rules: [`design/admin-dashbo
 | Public release without the compliance check (privacy, cookies, consents, deletion, accessibility, licences) | Before the first public release, the owner asks `project-manager` to turn `docs/PRE_LAUNCH_COMPLIANCE_CHECKLIST.md` into a release task; not earlier |
 | Admin orders screens start before checkout and its order tables exist | AD1 and AD2 do not need orders; AD3 starts only after the AD3-1 checkpoint |
 | Variants decided too late change stock, cart and orders | Settle D6 before AD2-2 |
+| Two devices built overlapping account features: the user-dashboard branch has `POST /api/account/password` and sign-out of other devices; the admin branch has `POST /api/auth/password` (also clears the temporary-password flags and audits admins) | Before either merges: keep one endpoint. Recommended: keep the user-dashboard one (it also handles Google-only accounts and has the screen), and port into it clearing `must_change_password` and `temp_password_expires_at`, the 409 guard and the admin audit row; then delete the admin one. Needs both developers |
+| Two `0006_*` migrations (`0006_admin_role.sql`, `0006_wishlist.sql`) | Different names, so both apply; the second branch to merge renames its file to the next free number |
 | The dev server sometimes stops answering on `127.0.0.1` | Use http://[::1]:5173 or restart `pnpm dev` |
 
 ## Log
@@ -156,3 +158,4 @@ Full scope, feature list, data outline and security rules: [`design/admin-dashbo
 | 2026-12-21 | AD1-1 built on `dksk/feat/admin-foundation` (not committed yet): migration 0006 adds `users.role` (customer, admin), `requireRole`, `/api/admin/*` guard with `GET /api/admin/me`, `role` in the signed-in user, `scripts/make-admin.mjs`, 9 new tests. Typecheck, lint, test (125) and build pass. Migration numbers are claimed by whoever merges first (parallel device). |
 | 2026-12-21 | AD1-2 built on `dksk/feat/admin-foundation` (not committed yet): migration 0007 `audit_log` (append-only by trigger), `worker/audit.ts` (`auditStatement` goes in the same `db.batch` as the change, writes only if the change happened, hides secrets, caps size), 9 tests. Typecheck, lint, test (134) and build pass. Known gap: the first admin made by `scripts/make-admin.mjs` is not audited yet; admin changes through the API will be (AD1-3). |
 | 2026-12-21 | AD1-3 built on `dksk/feat/admin-foundation` (not committed yet): migration 0008 (`disabled_at`, `must_change_password`, `temp_password_expires_at`), `worker/routes/admin-users.ts` (list, invite a new admin, change role, turn off and on, reset temporary password), `POST /api/auth/password`, disabled and temporary-password rules at sign-in and in sessions, a `disabled` Google error code (one line in `src/lib/auth.ts`). Review by `code-reviewer`: no blockers; 5 should-fix items all fixed (the "one admin can act" count now ignores unused or expired invites and the acting admin is rechecked in SQL; a turned-off admin can't be lowered to a customer; an expired temporary password ends its session; a turned-off account gets no Google session; deterministic guard tests added). React Doctor: 3 findings, 2 fixed (independent awaits), 1 left on purpose (`ui/chart.tsx`, unused until AD5-2). Doctor's score stays off (`--no-telemetry`, `docs/TESTING.md` §4). Typecheck, lint, test (161) and build pass. |
+| 2026-12-21 | AD1-4 built on `dksk/feat/admin-foundation` (not committed yet): migration 0009 (`sessions.reauthed_at`); admin sessions end 12 hours after sign-in and use doesn't extend them; `POST /api/admin/reauth` and `requireRecentAuth` (10 minutes) on every admin account route, answering 403 with `code: "reauth_required"` so the app knows to ask; `ApiError.code` in the shared contract. Not built, by decision of scope: a second factor and sign-in alerts (see follow-ups); sign-out-everywhere is left to the user-dashboard branch. 10 new tests, checked by breaking each rule on purpose. Typecheck, lint, test (171) and build pass; React Doctor still has only the `ui/chart.tsx` finding. |

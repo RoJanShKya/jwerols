@@ -59,7 +59,7 @@ Scope for now: *what's deliberately left out, so nobody builds it by accident.*
 | Role | Can |
 | --- | --- |
 | customer | Browse, search, order, and manage their own account and orders |
-| admin | Everything a customer can, plus the whole admin dashboard (`/admin`): products, orders, customers, settings, audit log. Built, unreleased: `users.role` (migration 0006); the dashboard itself is planned. The server checks the role on every `/api/admin/*` request; sign-up can never set it. Admins are invited (new account, temporary password valid 72 hours, shown once), never promoted by email; nobody changes their own access; there is always one active admin |
+| admin | Everything a customer can, plus the whole admin dashboard (`/admin`): products, orders, customers, settings, audit log. Built, unreleased: `users.role` (migration 0006); the dashboard itself is planned. The server checks the role on every `/api/admin/*` request; sign-up can never set it. Admins are invited (new account, temporary password valid 72 hours, shown once), never promoted by email; nobody changes their own access; there is always one active admin; admin sessions last 12 hours and risky admin actions need the password typed again within 10 minutes |
 
 The UI hides what a role can't use, but the Worker enforces every rule.
 

@@ -4,6 +4,7 @@ import { HttpError, type AppEnv } from "./http"
 import { sameOrigin } from "./csrf"
 import { admin } from "./routes/admin"
 import { auth } from "./routes/auth"
+import { demo } from "./routes/demo"
 import { google } from "./routes/google"
 import { catalogue } from "./routes/catalogue"
 import { media } from "./routes/media"
@@ -25,6 +26,9 @@ app.route("/", catalogue)
 
 // Customer accounts: sign up, sign in, sign out, who am I.
 app.route("/", auth)
+
+// Demo sign-ins: answer 404 unless DEMO_MODE is on.
+app.route("/", demo)
 
 // Sign in with Google: start, callback and which providers are switched on.
 app.route("/", google)

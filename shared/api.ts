@@ -226,6 +226,12 @@ export type AdminMeResponse = { user: AuthUser }
 /** Which sign-in methods are switched on (GET /api/auth/providers). */
 export type ProvidersResponse = { google: boolean }
 
+// GET /api/config: what the page may show. `demoMode` turns on the one-click
+// demo sign-ins (local and the demo Worker only).
+export type ConfigResponse = { demoMode: boolean }
+// POST /api/auth/demo { role }: signs in as that role's demo account.
+export type DemoSignInRequest = { role: Role }
+
 /** Why Google sign-in sent the person back to /login (?google=<code>). */
 export const GOOGLE_ERRORS = [
   "denied", // they cancelled on Google's page

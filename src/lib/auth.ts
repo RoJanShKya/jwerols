@@ -1,4 +1,9 @@
-import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
+import {
+  GOOGLE_ERRORS,
+  type AuthResponse,
+  type AuthUser,
+  type MeResponse,
+} from "@shared/api"
 
 import { post } from "@/lib/api"
 import { invalidate, setResource, useResource } from "@/lib/resource"
@@ -27,6 +32,11 @@ export async function signIn(email: string, password: string) {
   setResource<MeResponse>(ME, { user })
   // True when this login also connected a Google account that was waiting.
   return googleLinked === true
+}
+
+// Shows the page as signed in as this person (after a demo sign-in).
+export function applySignedIn(user: AuthUser) {
+  setResource<MeResponse>(ME, { user })
 }
 
 export async function signUp(name: string, email: string, password: string) {

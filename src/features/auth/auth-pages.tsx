@@ -10,6 +10,7 @@ import {
 import { FormAlert, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { AUTH_LIMITS } from "@shared/api"
+import { DemoSignIn } from "@/features/auth/demo-sign-in"
 import { GoogleSignIn } from "@/features/auth/google-sign-in"
 import { PROMISES } from "@/features/storefront/data"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
@@ -269,6 +270,7 @@ export function LoginPage() {
           {pending ? "Logging in…" : "Log in"}
         </Button>
       </form>
+      <DemoSignIn next={next} />
     </AuthFrame>
   )
 }

@@ -176,3 +176,10 @@ export type AccountProfile = {
   // True when a Google account is connected to this one.
   googleLinked: boolean
 }
+
+// The most products one person can keep in their wishlist.
+export const WISHLIST_LIMIT = 100
+
+// GET /api/account/wishlist: the saved products, newest first. Products that
+// are no longer on sale (draft or archived) are left out.
+export type WishlistResponse = { products: ProductCard[] }

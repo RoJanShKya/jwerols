@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { LogOut, ShoppingBag, User, UserRound } from "lucide-react"
+import { Heart, LogOut, ShoppingBag, User, UserRound } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
@@ -323,6 +323,10 @@ function AccountMenu() {
         <DropdownMenuItem onClick={() => navigate("/account")}>
           <UserRound aria-hidden="true" />
           My account
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate("/account/wishlist")}>
+          <Heart aria-hidden="true" />
+          Wishlist
         </DropdownMenuItem>
         <DropdownMenuItem onClick={() => void handleSignOut()}>
           <LogOut aria-hidden="true" />

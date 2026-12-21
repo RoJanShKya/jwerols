@@ -1,5 +1,9 @@
 import { Fragment, useState } from "react"
-import { POLICY, type ProductDetail } from "@shared/api"
+import {
+  POLICY,
+  type ProductCard as ProductCardData,
+  type ProductDetail,
+} from "@shared/api"
 
 import { ErrorState, NotFoundPage } from "@/components/states"
 import {
@@ -12,6 +16,7 @@ import {
 } from "@/components/ui/breadcrumb"
 import { Badge } from "@/components/ui/badge"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WishlistButton } from "@/features/account/wishlist-button"
 import { SHOP_FACTS } from "@/features/storefront/data"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { ProductCard } from "@/features/storefront/product-card"
@@ -234,6 +239,22 @@ function ProductSkeleton() {
   )
 }
 
+// The fields a product list shows, taken from the full product.
+function asCard(product: ProductDetail): ProductCardData {
+  const photo = product.images[0]
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    price: product.price,
+    salePrice: product.salePrice,
+    imageUrl: photo?.url ?? null,
+    imageAlt: photo?.alt ?? "",
+    inStock: product.inStock,
+    categorySlug: product.category.slug,
+  }
+}
+
 function ProductBody({ product }: { product: ProductDetail }) {
   const paragraphs = keyed(
     product.description
@@ -258,6 +279,12 @@ function ProductBody({ product }: { product: ProductDetail }) {
             <Price product={product} />
             <Availability product={product} />
           </div>
+
+          <WishlistButton
+            labelled
+            product={asCard(product)}
+            className="w-full sm:w-fit"
+          />
 
           <p className="rounded-xl bg-secondary px-4 py-3 text-meta text-muted-foreground">
             Online ordering isn't open yet. Add to cart is coming soon.

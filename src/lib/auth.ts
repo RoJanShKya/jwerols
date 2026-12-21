@@ -1,13 +1,20 @@
 import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
 
 import { post } from "@/lib/api"
-import { setResource, updateResource, useResource } from "@/lib/resource"
+import {
+  dropResource,
+  setResource,
+  updateResource,
+  useResource,
+} from "@/lib/resource"
 
 // Who is signed in. The answer comes from GET /api/auth/me (the cookie is
 // HttpOnly, so the page can't read it itself) and is shared by every part of
 // the page that asks.
 
 const ME = "/api/auth/me"
+// Data that belongs to the signed-in person, forgotten on sign out.
+const PERSONAL = ["/api/account/profile", "/api/account/wishlist"]
 
 export function useAuth() {
   const me = useResource<MeResponse>(ME)
@@ -47,6 +54,8 @@ export function renameUser(name: string) {
 
 export async function signOut() {
   await post("/api/auth/logout")
+  // What was saved for this person must not show for the next one.
+  for (const path of PERSONAL) dropResource(path)
   setResource<MeResponse>(ME, { user: null })
 }
 

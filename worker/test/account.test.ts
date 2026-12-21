@@ -1,11 +1,31 @@
 import { beforeAll, describe, expect, it } from "vitest"
 
-import type { AccountProfile, AuthResponse } from "../../shared/api"
+import {
+  WISHLIST_LIMIT,
+  type AccountProfile,
+  type AuthResponse,
+  type WishlistResponse,
+} from "../../shared/api"
 import { api, cookieFrom, send, startTestEnv } from "./harness"
 
 let env: Env
+// Made up here, in the test only; they never reach the real database.
+const addProduct = (
+  slug: string,
+  status = "active",
+  created = "2026-01-01T00:00:00Z"
+) =>
+  env.DB.prepare(
+    `INSERT INTO products (id, slug, sku, name, category_id, price, stock, status, created_at, updated_at)
+     VALUES (?1, ?1, ?2, ?3, 'earrings', 900, 3, ?4, ?5, ?5)`
+  )
+    .bind(slug, `SKU-${slug}`, `Name ${slug}`, status, created)
+    .run()
+
 beforeAll(async () => {
   ;({ env } = await startTestEnv())
+  for (const slug of ["ring-a", "ring-b", "ring-c"]) await addProduct(slug)
+  await addProduct("ring-draft", "draft")
 })
 
 type Failure = { error: string }
@@ -239,5 +259,122 @@ describe("POST /account/sessions/end-others", () => {
     })
     expect(mine.status).toBe(200)
     expect((await endOthers(first.cookie)).body.ended).toBe(0)
+  })
+})
+
+describe("wishlist", () => {
+  const list = (cookie?: string) =>
+    api<WishlistResponse & Failure>(env, "/account/wishlist", { cookie })
+  const save = (cookie: string | undefined, productId: string) =>
+    send<Failure>(env, "POST", "/account/wishlist", { productId }, { cookie })
+  const remove = (cookie: string | undefined, productId: string) =>
+    send<Failure>(env, "DELETE", `/account/wishlist/${productId}`, undefined, {
+      cookie,
+    })
+
+  it("needs a signed-in person", async () => {
+    expect((await list()).status).toBe(401)
+    expect((await save(undefined, "ring-a")).status).toBe(401)
+    expect((await remove(undefined, "ring-a")).status).toBe(401)
+  })
+
+  it("starts empty, saves products and lists them newest first", async () => {
+    const { cookie } = await signUp("wish1@example.com")
+    expect((await list(cookie)).body.products).toEqual([])
+    expect((await save(cookie, "ring-a")).status).toBe(201)
+    await env.DB.prepare(
+      "UPDATE wishlist_items SET created_at = '2026-01-01T00:00:00Z'"
+    ).run()
+    expect((await save(cookie, "ring-b")).status).toBe(201)
+    const res = await list(cookie)
+    expect(res.status).toBe(200)
+    expect(res.body.products.map((p) => p.slug)).toEqual(["ring-b", "ring-a"])
+    expect(res.body.products[0]).toMatchObject({
+      name: "Name ring-b",
+      price: 900,
+      inStock: true,
+    })
+    expect(res.headers.get("Cache-Control")).toBe("private, no-store")
+  })
+
+  it("keeps a product once however often it is saved", async () => {
+    const { cookie } = await signUp("wish2@example.com")
+    await save(cookie, "ring-a")
+    expect((await save(cookie, "ring-a")).status).toBe(201)
+    expect((await list(cookie)).body.products).toHaveLength(1)
+  })
+
+  it("removes a product, and removing it again is fine", async () => {
+    const { cookie } = await signUp("wish3@example.com")
+    await save(cookie, "ring-a")
+    expect((await remove(cookie, "ring-a")).status).toBe(200)
+    expect((await remove(cookie, "ring-a")).status).toBe(200)
+    expect((await list(cookie)).body.products).toEqual([])
+  })
+
+  it("keeps each person's list to themselves", async () => {
+    const mine = await signUp("wish4@example.com")
+    const other = await signUp("wish5@example.com")
+    await save(mine.cookie, "ring-a")
+    expect((await list(other.cookie)).body.products).toEqual([])
+    await remove(other.cookie, "ring-a")
+    expect((await list(mine.cookie)).body.products).toHaveLength(1)
+  })
+
+  it("refuses a product that doesn't exist or isn't on sale", async () => {
+    const { cookie } = await signUp("wish6@example.com")
+    expect((await save(cookie, "no-such-product")).status).toBe(404)
+    expect((await save(cookie, "ring-draft")).status).toBe(404)
+    const bad = await send<Failure>(
+      env,
+      "POST",
+      "/account/wishlist",
+      {},
+      { cookie }
+    )
+    expect(bad.status).toBe(400)
+  })
+
+  it("hides a product that stops being on sale and shows it again later", async () => {
+    const { cookie } = await signUp("wish7@example.com")
+    await save(cookie, "ring-c")
+    await env.DB.prepare(
+      "UPDATE products SET status = 'archived' WHERE id = 'ring-c'"
+    ).run()
+    expect((await list(cookie)).body.products).toEqual([])
+    await env.DB.prepare(
+      "UPDATE products SET status = 'active' WHERE id = 'ring-c'"
+    ).run()
+    expect((await list(cookie)).body.products).toHaveLength(1)
+  })
+
+  it("stops at the limit but still allows saving what is already saved", async () => {
+    const { id, cookie } = await signUp("wish8@example.com")
+    const statements = []
+    for (let i = 0; i < WISHLIST_LIMIT; i++) {
+      await addProduct(`bulk-${i}`)
+      statements.push(
+        env.DB.prepare(
+          "INSERT INTO wishlist_items (user_id, product_id) VALUES (?, ?)"
+        ).bind(id, `bulk-${i}`)
+      )
+    }
+    await env.DB.batch(statements)
+    const over = await save(cookie, "ring-a")
+    expect(over.status).toBe(409)
+    expect(over.body.error).toMatch(/full/i)
+    expect((await save(cookie, "bulk-3")).status).toBe(201)
+  })
+
+  it("is removed with the person", async () => {
+    const { id, cookie } = await signUp("wish9@example.com")
+    await save(cookie, "ring-a")
+    await env.DB.prepare("DELETE FROM users WHERE id = ?").bind(id).run()
+    const left = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM wishlist_items WHERE user_id = ?"
+    )
+      .bind(id)
+      .first<{ n: number }>()
+    expect(left?.n).toBe(0)
   })
 })

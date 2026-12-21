@@ -2,6 +2,7 @@ import { AppShell } from "@/components/app-shell"
 import { ChunkBoundary } from "@/components/chunk-boundary"
 import { NotFoundPage } from "@/components/states"
 import { AccountPage } from "@/features/account/account-page"
+import { WishlistPage } from "@/features/account/wishlist-page"
 import { LoginPage, SignupPage } from "@/features/auth/auth-pages"
 import { HomePage } from "@/features/storefront/home-page"
 import { ProductPage } from "@/features/storefront/product-page"
@@ -29,6 +30,8 @@ function page(route: Route) {
       return <SignupPage />
     case "account":
       return <AccountPage />
+    case "wishlist":
+      return <WishlistPage />
     case "welcome":
       return <WelcomePage />
     case "not-found":
@@ -48,7 +51,8 @@ export default function App() {
     route.name === "product" ||
     route.name === "login" ||
     route.name === "signup" ||
-    route.name === "account"
+    route.name === "account" ||
+    route.name === "wishlist"
   ) {
     return (
       <StorefrontLayout>

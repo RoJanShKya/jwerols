@@ -2,11 +2,18 @@ import { Hono, type Context } from "hono"
 import { bodyLimit } from "hono/body-limit"
 import { z } from "zod"
 
-import { AUTH_LIMITS, type AccountProfile } from "../../shared/api"
+import {
+  AUTH_LIMITS,
+  WISHLIST_LIMIT,
+  type AccountProfile,
+  type ProductCard,
+  type WishlistResponse,
+} from "../../shared/api"
 import { readSessionToken, sessionUser } from "../auth"
 import { HttpError, parseBody, type AppEnv } from "../http"
 import { hashPassword, hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
+import { CARD_FIELDS } from "./catalogue"
 
 // The signed-in person's own account: what they see and change on /account.
 // Every route works on the person the session cookie belongs to; an id is
@@ -170,4 +177,78 @@ account.post("/account/sessions/end-others", async (c) => {
     .bind(user.id, await currentTokenHash(c))
     .run()
   return c.json<{ ended: number }>({ ended: result.meta.changes ?? 0 })
+})
+
+// ---- Wishlist: the products this person saved. ----
+
+const productId = z.object({
+  productId: z.string().min(1, "Pick a product.").max(64, "Pick a product."),
+})
+
+account.get("/account/wishlist", async (c) => {
+  const user = await requireUser(c)
+  const list = await c.env.DB.prepare(
+    `SELECT ${CARD_FIELDS}
+       FROM wishlist_items w JOIN products p ON p.id = w.product_id
+      WHERE w.user_id = ? AND p.status = 'active'
+      ORDER BY w.created_at DESC, p.id`
+  )
+    .bind(user.id)
+    .all()
+  type Row = Omit<ProductCard, "inStock"> & { inStock: number }
+  return c.json<WishlistResponse>({
+    products: (list.results as Row[]).map((row): ProductCard => ({
+      ...row,
+      inStock: row.inStock === 1,
+    })),
+  })
+})
+
+// Saving the same product twice is fine: it stays saved once.
+account.post("/account/wishlist", async (c) => {
+  const user = await requireUser(c)
+  const db = c.env.DB
+  const { productId: id } = await parseBody(c.req.raw, productId)
+  const product = await db
+    .prepare(
+      "SELECT 1 AS found FROM products WHERE id = ? AND status = 'active'"
+    )
+    .bind(id)
+    .first()
+  if (!product) throw new HttpError(404, "That product isn't available.")
+
+  const kept = await db
+    .prepare(
+      `SELECT COUNT(*) AS total,
+              SUM(CASE WHEN product_id = ? THEN 1 ELSE 0 END) AS already
+         FROM wishlist_items WHERE user_id = ?`
+    )
+    .bind(id, user.id)
+    .first<{ total: number; already: number | null }>()
+  if (!kept?.already && (kept?.total ?? 0) >= WISHLIST_LIMIT) {
+    throw new HttpError(
+      409,
+      `Your wishlist is full (${WISHLIST_LIMIT} items). Remove one to save another.`
+    )
+  }
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO wishlist_items (user_id, product_id) VALUES (?, ?)"
+    )
+    .bind(user.id, id)
+    .run()
+  return c.json({ ok: true }, 201)
+})
+
+// Removing something that isn't saved is fine too.
+account.delete("/account/wishlist/:productId", async (c) => {
+  const user = await requireUser(c)
+  const parsed = productId.safeParse({ productId: c.req.param("productId") })
+  if (!parsed.success) throw new HttpError(404, "That product isn't saved.")
+  await c.env.DB.prepare(
+    "DELETE FROM wishlist_items WHERE user_id = ? AND product_id = ?"
+  )
+    .bind(user.id, parsed.data.productId)
+    .run()
+  return c.json({ ok: true })
 })

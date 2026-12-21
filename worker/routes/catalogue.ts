@@ -80,7 +80,7 @@ const listQuery = z.object({
 })
 
 // Shared by the list and the "related" row on a product page.
-const CARD_FIELDS = `p.id, p.slug, p.name, p.price, p.sale_price AS salePrice,
+export const CARD_FIELDS = `p.id, p.slug, p.name, p.price, p.sale_price AS salePrice,
   (SELECT i.url FROM product_images i WHERE i.product_id = p.id
     ORDER BY i.sort_order, i.id LIMIT 1) AS imageUrl,
   COALESCE((SELECT i.alt FROM product_images i WHERE i.product_id = p.id

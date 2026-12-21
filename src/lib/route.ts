@@ -20,6 +20,8 @@ export type Route =
   | { name: "signup" }
   // The signed-in person's account: /account (the profile).
   | { name: "account" }
+  // The saved products: /account/wishlist.
+  | { name: "wishlist" }
   | { name: "welcome" }
   | { name: "not-found" }
 
@@ -30,6 +32,7 @@ const STATIC: Record<string, Route> = {
   "/login": { name: "login" },
   "/signup": { name: "signup" },
   "/account": { name: "account" },
+  "/account/wishlist": { name: "wishlist" },
   "/welcome": { name: "welcome" },
 }
 

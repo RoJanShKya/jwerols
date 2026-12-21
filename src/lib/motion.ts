@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import { useSyncExternalStore, type CSSProperties } from "react"
 
 // Motion system: see DESIGN_SYSTEM §15 and the tokens in src/index.css.
 
@@ -17,4 +17,22 @@ export const SWAP_MS = 300
 // lists never feel slow.
 export function enterDelay(index: number): CSSProperties {
   return { animationDelay: `${Math.min(index, 5) * 30}ms` }
+}
+
+// True when the person asked their device for less motion. Things that move
+// by themselves (a row that keeps sliding) stay still then.
+const REDUCED = "(prefers-reduced-motion: reduce)"
+
+function subscribeReduced(listener: () => void) {
+  const query = window.matchMedia(REDUCED)
+  query.addEventListener("change", listener)
+  return () => query.removeEventListener("change", listener)
+}
+
+export function usePrefersReducedMotion() {
+  return useSyncExternalStore(
+    subscribeReduced,
+    () => window.matchMedia(REDUCED).matches,
+    () => false
+  )
 }

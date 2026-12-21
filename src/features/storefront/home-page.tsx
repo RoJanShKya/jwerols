@@ -1,3 +1,4 @@
+import { useCallback, useEffect, useRef, useState } from "react"
 import type { ProductListResponse } from "@shared/api"
 
 import { buttonVariants } from "@/components/ui/button-variants"
@@ -7,6 +8,7 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  useCarousel,
 } from "@/components/ui/carousel"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { Gem } from "lucide-react"
@@ -19,6 +21,8 @@ import {
 } from "@/features/storefront/product-card"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { APP_NAME } from "@/lib/app"
+import { usePrefersReducedMotion } from "@/lib/motion"
+import { useSeen } from "@/lib/seen"
 import { useResource } from "@/lib/resource"
 import { onLinkClick, useDocumentTitle } from "@/lib/route"
 
@@ -161,6 +165,12 @@ function CategoryTile({ name, slug }: { name: string; slug: string }) {
 }
 
 const BEST_SELLER_COUNT = 8
+// Blank photo spots shown until there are real products.
+const PLACEHOLDER_COUNT = 8
+// How long each card stays before the row moves on, and how long the first
+// move waits once the row is on screen.
+const AUTOPLAY_MS = 1500
+const FIRST_MOVE_MS = 700
 
 // Best sellers in a row you scroll sideways: drag or swipe, use the arrows on
 // a wide screen, or the left and right arrow keys. Until real products exist
@@ -171,8 +181,24 @@ function BestSellers() {
     `/api/products?collection=bestseller&pageSize=${BEST_SELLER_COUNT}`
   )
   const products = data?.products ?? []
+  // The cards slide in one after another the first time the row is seen.
+  // Until then they wait invisible (only when motion is allowed).
+  const section = useRef<HTMLElement>(null)
+  const seen = useSeen(section)
+
+  // The row then keeps sliding on its own, one card at a time, in a loop.
+  // Pressing a card or an arrow (a click, or a touch on a phone) stops it, and
+  // so does moving into it with the keyboard. It starts again the next time
+  // the row scrolls into view. It never moves for anyone who asked for less
+  // motion.
+  const slides = products.length > 0 ? products.length : PLACEHOLDER_COUNT
+  const reduced = usePrefersReducedMotion()
+  const canMove = slides > 4 && !reduced
+  const [stopped, setStopped] = useState(false)
+  const resume = useCallback(() => setStopped(false), [])
   return (
     <section
+      ref={section}
       aria-labelledby="bestsellers"
       className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:px-10"
     >
@@ -187,32 +213,119 @@ function BestSellers() {
         </a>
       </div>
       <Carousel
-        opts={{ align: "start", containScroll: "trimSnaps" }}
+        opts={
+          canMove || slides > 4
+            ? { align: "start", loop: true, duration: 45 }
+            : { align: "start", containScroll: "trimSnaps" }
+        }
         aria-label="Best selling products"
         className="mt-6"
+        onPointerDownCapture={() => setStopped(true)}
+        onFocusCapture={(event) => {
+          if (event.target.matches(":focus-visible")) setStopped(true)
+        }}
       >
         <CarouselContent className="-ml-3 sm:-ml-4">
           {products.length > 0
-            ? products.map((product) => (
-                <CarouselItem key={product.id} className={SLIDE}>
+            ? products.map((product, index) => (
+                <CarouselItem
+                  key={product.id}
+                  className={cn(
+                    SLIDE,
+                    seen
+                      ? "motion-safe:animate-card-slide"
+                      : "motion-safe:opacity-0"
+                  )}
+                  style={{ animationDelay: `${Math.min(index, 5) * 90}ms` }}
+                >
                   <ProductCardLink product={product} />
                 </CarouselItem>
               ))
-            : Array.from({ length: 4 }, (_, i) => (
-                <CarouselItem key={i} aria-hidden="true" className={SLIDE}>
+            : Array.from({ length: PLACEHOLDER_COUNT }, (_, i) => (
+                <CarouselItem
+                  key={i}
+                  aria-hidden="true"
+                  className={cn(
+                    SLIDE,
+                    seen
+                      ? "motion-safe:animate-card-slide"
+                      : "motion-safe:opacity-0"
+                  )}
+                  style={{ animationDelay: `${Math.min(i, 5) * 90}ms` }}
+                >
                   <ImagePlaceholder />
                 </CarouselItem>
               ))}
         </CarouselContent>
         <CarouselPrevious className={ARROW + " left-2"} />
         <CarouselNext className={ARROW + " right-2"} />
+        <AutoAdvance active={canMove && !stopped} onOffScreen={resume} />
       </Carousel>
     </section>
   )
 }
 
+// Moves the row on by one card every few seconds while `active`, and only
+// while it is on screen and the tab is open. Calls `onOffScreen` when the row
+// leaves the screen, so a stopped row starts again on the next visit. Lives
+// inside the Carousel so it can reach the carousel itself.
+function AutoAdvance({
+  active,
+  onOffScreen,
+}: {
+  active: boolean
+  onOffScreen: () => void
+}) {
+  const { api } = useCarousel()
+  const [onScreen, setOnScreen] = useState(false)
+
+  useEffect(() => {
+    const root = api?.rootNode()
+    if (!root) return
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const visible = entry?.isIntersecting === true
+        setOnScreen(visible)
+        if (!visible) onOffScreen()
+      },
+      { threshold: 0.2 }
+    )
+    observer.observe(root)
+    return () => observer.disconnect()
+  }, [api, onOffScreen])
+
+  useEffect(() => {
+    if (!api || !active || !onScreen) return
+    let timer = 0
+    const wait = (delay: number = AUTOPLAY_MS) => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(step, delay)
+    }
+    function step() {
+      if (!document.hidden && api?.canScrollNext()) api.scrollNext()
+      // A move ends with "settle", which waits again; if nothing moved, look
+      // again later.
+      else wait()
+    }
+    const stop = () => window.clearTimeout(timer)
+    api.on("pointerDown", stop)
+    const afterMove = () => wait()
+    api.on("settle", afterMove)
+    wait(FIRST_MOVE_MS)
+    return () => {
+      stop()
+      api.off("pointerDown", stop)
+      api.off("settle", afterMove)
+    }
+  }, [api, active, onScreen])
+
+  return null
+}
+
+// Every box in the row shows the hand cursor, linked or not (the blank spots
+// before there are products are not links).
 const SLIDE =
-  "pl-3 basis-[62%] sm:pl-4 sm:basis-[38%] md:basis-1/3 lg:basis-1/4"
+  "cursor-pointer pl-3 basis-[62%] sm:pl-4 sm:basis-[38%] md:basis-1/3 lg:basis-1/4"
 // Round white arrows on the photos, wide screens only (a phone swipes).
 const ARROW =
   "inset-y-auto top-[38%] size-10 -translate-y-1/2 border-transparent bg-background shadow-md hover:bg-background max-md:hidden disabled:pointer-events-none disabled:opacity-0"

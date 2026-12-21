@@ -6,13 +6,25 @@ import {
 } from "@shared/api"
 
 import { post } from "@/lib/api"
-import { invalidate, setResource, useResource } from "@/lib/resource"
+import {
+  invalidate,
+  resetResources,
+  setResource,
+  useResource,
+} from "@/lib/resource"
 
 // Who is signed in. The answer comes from GET /api/auth/me (the cookie is
 // HttpOnly, so the page can't read it itself) and is shared by every part of
 // the page that asks.
 
 const ME = "/api/auth/me"
+
+// Every change of who is signed in starts from an empty cache, so nothing
+// one person loaded (the admin list, say) shows for the next.
+function setMe(user: AuthUser | null) {
+  resetResources()
+  setResource<MeResponse>(ME, { user })
+}
 
 export function useAuth() {
   const me = useResource<MeResponse>(ME)
@@ -29,14 +41,14 @@ export async function signIn(email: string, password: string) {
     email,
     password,
   })
-  setResource<MeResponse>(ME, { user })
+  setMe(user)
   // True when this login also connected a Google account that was waiting.
   return googleLinked === true
 }
 
 // Shows the page as signed in as this person (after a demo sign-in).
 export function applySignedIn(user: AuthUser) {
-  setResource<MeResponse>(ME, { user })
+  setMe(user)
 }
 
 export async function signUp(name: string, email: string, password: string) {
@@ -45,12 +57,12 @@ export async function signUp(name: string, email: string, password: string) {
     email,
     password,
   })
-  setResource<MeResponse>(ME, { user })
+  setMe(user)
 }
 
 export async function signOut() {
   await post("/api/auth/logout")
-  setResource<MeResponse>(ME, { user: null })
+  setMe(null)
 }
 
 // Where to go after signing in: the page the person came from, but only a
@@ -109,7 +121,7 @@ export function withoutGoogleError(search: string) {
 // The session ended on the server (it timed out, or an admin turned the
 // account off): show the page as signed out.
 export function sessionEnded() {
-  setResource<MeResponse>(ME, { user: null })
+  setMe(null)
 }
 
 // Ask the server who is signed in again (after the password changed).

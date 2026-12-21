@@ -15,8 +15,11 @@ import { claimAttempts, ipKey, tooMany } from "../rate-limit"
 
 export const demo = new Hono<AppEnv>()
 
+// Exactly "true", and never when the Worker says it is production: a stray
+// DEMO_MODE there would otherwise hand out one-click admin sessions.
 export const demoMode = (env: Env) =>
-  ["true", "1", "yes"].includes((env.DEMO_MODE ?? "").trim().toLowerCase())
+  env.ENVIRONMENT !== "production" &&
+  (env.DEMO_MODE ?? "").trim().toLowerCase() === "true"
 
 demo.get("/config", (c) =>
   c.json<ConfigResponse>({ demoMode: demoMode(c.env) })
@@ -60,11 +63,22 @@ demo.post("/auth/demo", async (c) => {
       )
       .bind(role, id),
   ])
-  await startSession(c, id)
   const user = await db
     .prepare("SELECT id, name, email, role FROM users WHERE id = ?")
     .bind(id)
-    .first<{ id: string; name: string; email: string; role: "admin" | "customer" }>()
-  if (!user) throw new HttpError(503, "Couldn't start the demo account. Try again.")
+    .first<{
+      id: string
+      name: string
+      email: string
+      role: "admin" | "customer"
+    }>()
+  // Missing when someone signed up with the demo address first.
+  if (!user) {
+    throw new HttpError(
+      503,
+      "Couldn't start the demo account. Try again, or ask for the demo address to be freed."
+    )
+  }
+  await startSession(c, id)
   return c.json<AuthResponse>({ user: { ...user, mustChangePassword: false } })
 })

@@ -32,7 +32,7 @@ describe("with DEMO_MODE off (production, tests)", () => {
     expect(row?.n).toBe(0)
   })
 
-  it.each(["false", "", "0", "no", "TRUE-ish"])(
+  it.each(["false", "", "0", "no", "1", "yes", "TRUE-ish"])(
     "treats DEMO_MODE=%j as off",
     async (value) => {
       const res = await send<Failure>(
@@ -44,6 +44,18 @@ describe("with DEMO_MODE off (production, tests)", () => {
       expect(res.status).toBe(404)
     }
   )
+
+  it("stays off in production even if DEMO_MODE is true by mistake", async () => {
+    const wrong = { ...env, ENVIRONMENT: "production", DEMO_MODE: "true" }
+    const res = await send<Failure>(wrong, "POST", "/auth/demo", {
+      role: "admin",
+    })
+    expect(res.status).toBe(404)
+    expect(res.headers.get("Set-Cookie")).toBeNull()
+    expect((await api<ConfigResponse>(wrong, "/config")).body.demoMode).toBe(
+      false
+    )
+  })
 
   it("reports demoMode false", async () => {
     const res = await api<ConfigResponse>(env, "/config")
@@ -108,5 +120,22 @@ describe("with DEMO_MODE on", () => {
       })
       expect(res.status).toBe(401)
     }
+  })
+
+  it("answers 503 with no session when the demo address is already taken", async () => {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id LIKE 'demo-%'"),
+      env.DB.prepare("DELETE FROM users WHERE id LIKE 'demo-%'"),
+      env.DB.prepare(
+        `INSERT INTO users (id, email, name, password_hash, password_salt, password_iterations)
+         VALUES ('someone', 'demo-customer@demo.test', 'Someone', 'x', 'x', 1)`
+      ),
+    ])
+    const res = await send<Failure>(demoEnv, "POST", "/auth/demo", {
+      role: "customer",
+    })
+    expect(res.status).toBe(503)
+    expect(res.headers.get("Set-Cookie")).toBeNull()
+    await env.DB.prepare("DELETE FROM users WHERE id = 'someone'").run()
   })
 })

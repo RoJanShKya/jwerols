@@ -74,7 +74,7 @@ export default function App() {
       navigate("/new-password", { replace: true })
     }
   }, [mustChange, route.name])
-  if (route.name === "new-password") {
+  if (route.name === "new-password" || mustChange) {
     return (
       <ChunkBoundary resetKey={path}>
         <Suspense fallback={null}>

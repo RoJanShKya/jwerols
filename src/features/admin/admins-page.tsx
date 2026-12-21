@@ -262,8 +262,10 @@ function IssuedDialog({
   onClose: () => void
 }) {
   return (
-    <Dialog open={issued !== null} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+    // Only Done closes it: the password is shown once, so a stray click or
+    // Escape must not lose it.
+    <Dialog open={issued !== null}>
+      <DialogContent showCloseButton={false}>
         {issued && (
           <>
             <DialogHeader>

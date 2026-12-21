@@ -5,7 +5,7 @@ import { FormAlert, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { errorMessage, post } from "@/lib/api"
 import { APP_NAME } from "@/lib/app"
-import { refreshMe, signOut, useAuth } from "@/lib/auth"
+import { applySignedIn, signOut, useAuth } from "@/lib/auth"
 import { notify } from "@/lib/notify"
 import { navigate, useDocumentTitle } from "@/lib/route"
 
@@ -49,7 +49,7 @@ export function NewPasswordPage() {
         currentPassword: current,
         newPassword: next,
       })
-      refreshMe()
+      if (user) applySignedIn({ ...user, mustChangePassword: false })
       notify("Password saved")
       navigate(user?.role === "admin" ? "/admin" : "/", { replace: true })
     } catch (caught) {

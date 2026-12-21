@@ -54,6 +54,12 @@ No material claims (tarnish-free, hypoallergenic, "pure silver") until the owner
 
 Consequence: eSewa and Khalti come after COD, so the first release serves Kathmandu Valley with COD. Outside-valley ordering opens when a wallet payment is live and checks the address: outside the valley, COD isn't offered. Payment status is always confirmed on the server through the provider, never trusted from the browser (`docs/SECURITY.md`).
 
+## Assets
+
+| Asset | Where | Note |
+| --- | --- | --- |
+| Hero background video | `public/media/hero.mp4`, poster `public/media/hero-poster.jpg` | Supplied by the owner, who stated on 2026-12-12 that they have the right to use it. It appears to be a BlueStone commercial, so confirm the licence before the site goes live. The web copy is the original trimmed to 54 s (BlueStone end card removed), 720p, no sound, 5 MB; the original file stays in `vite-app/src/assets`. Plays on arrival and loops; still image only with reduced motion or Data Saver; a Pause button is always shown. |
+
 ## 7. Still open
 
 1. Outside-valley delivery fee: a flat rate, or quoted per order by the logistics partner? Checkout needs one rule to show a total before payment.

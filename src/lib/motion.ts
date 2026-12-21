@@ -8,6 +8,10 @@ export const ENTER = "motion-safe:animate-enter"
 
 // A page or a block of content swapping in (fade only, 200 ms).
 export const FADE = "motion-safe:animate-fade"
+// Log in <-> create an account: the form leaves, then the other one arrives.
+export const SWAP_IN = "motion-safe:animate-swap-in"
+export const SWAP_OUT = "motion-safe:animate-swap-out"
+export const SWAP_MS = 300
 
 // A short stagger: 30 ms apart, and nothing waits more than 150 ms, so long
 // lists never feel slow.

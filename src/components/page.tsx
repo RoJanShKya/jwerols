@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { keyed } from "@/lib/keyed"
 import { cn } from "@/lib/utils"
 
 import { onLinkClick, useDocumentTitle } from "@/lib/route"
@@ -91,6 +92,13 @@ export function ListCard({
   )
 }
 
+// Text parts are told apart by their text, anything else by its order.
+function partLabel(part: ReactNode) {
+  return typeof part === "string" || typeof part === "number"
+    ? String(part)
+    : "node"
+}
+
 // "Design · Kari Nordmann · Updated today". Separators are decoration. Each
 // part carries its dot in front, and the row is shifted left by one dot
 // width and clipped, so a wrapped line never starts (or ends) with a dot.
@@ -113,9 +121,9 @@ export function MetaLine({
       )}
     >
       <p className="-ml-3 flex flex-wrap items-center">
-        {shown.map((part, index) => (
+        {keyed(shown, partLabel).map(({ key, item: part }) => (
           <span
-            key={index}
+            key={key}
             className="inline-flex min-w-0 items-center before:w-3 before:shrink-0 before:text-center before:text-subtle-foreground before:content-['·'_/_'']"
           >
             {part}

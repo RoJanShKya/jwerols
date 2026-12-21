@@ -9,6 +9,7 @@ import {
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 import {
   Empty,
   EmptyContent,
@@ -127,14 +128,13 @@ export function NotFoundPage({
         title={title}
         description={description}
         action={
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<a href={back.href} onClick={onLinkClick} />}
+          <a
+            href={back.href}
+            onClick={onLinkClick}
+            className={buttonVariants({ variant: "outline", size: "sm" })}
           >
             {back.label}
-          </Button>
+          </a>
         }
       />
     </Page>

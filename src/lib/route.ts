@@ -9,10 +9,24 @@ import { APP_NAME, STORAGE_PREFIX } from "@/lib/app"
 // parseRoute for /section/:id), a page in App.tsx and, for a section, NAV.
 
 export type Route =
-  { name: "home" } | { name: "welcome" } | { name: "not-found" }
+  | { name: "home" }
+  // The catalogue: /shop (everything) or /shop/:category.
+  | { name: "shop"; slug: string | null }
+  // Search results: /search?q=gold+ring (the words live in the query string).
+  | { name: "search" }
+  // One product: /product/:slug.
+  | { name: "product"; slug: string }
+  | { name: "login" }
+  | { name: "signup" }
+  | { name: "welcome" }
+  | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
   "/": { name: "home" },
+  "/shop": { name: "shop", slug: null },
+  "/search": { name: "search" },
+  "/login": { name: "login" },
+  "/signup": { name: "signup" },
   "/welcome": { name: "welcome" },
 }
 
@@ -22,10 +36,23 @@ export function parseRoute(pathname: string): Route {
       ? pathname.slice(0, -1)
       : pathname
   if (STATIC[path]) return STATIC[path]
-  // A section with an id goes here, e.g. for /items/:id:
-  // const [, section, param, extra] = path.split("/")
-  // if (section === "items" && param && extra === undefined)
-  //   return { name: "item", id: decodeURIComponent(param) }
+  const [, section, param, extra] = path.split("/")
+  if (
+    section === "product" &&
+    param &&
+    extra === undefined &&
+    /^[a-z0-9-]{1,100}$/.test(param)
+  ) {
+    return { name: "product", slug: param }
+  }
+  if (
+    section === "shop" &&
+    param &&
+    extra === undefined &&
+    /^[a-z0-9-]{1,60}$/.test(param)
+  ) {
+    return { name: "shop", slug: param }
+  }
   return { name: "not-found" }
 }
 
@@ -79,6 +106,11 @@ export function usePath(): string {
   return useSyncExternalStore(subscribe, () => window.location.pathname)
 }
 
+// The query string ("?sort=price-asc"), for pages that keep state in the URL.
+export function useSearch(): string {
+  return useSyncExternalStore(subscribe, () => window.location.search)
+}
+
 export function useRoute(): Route {
   // parseRoute returns new objects; callers compare fields, not identity.
   return parseRoute(usePath())
@@ -101,8 +133,9 @@ export function navigate(to: string, { replace = false } = {}) {
 
 // For <a href> links inside the app: navigate without a page reload, but let
 // people open links in a new tab with a modifier key or middle click.
-export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
-  if (
+// A plain left click, not one that opens a new tab or window.
+export function isPlainClick(event: React.MouseEvent<HTMLAnchorElement>) {
+  return !(
     event.defaultPrevented ||
     event.button !== 0 ||
     event.metaKey ||
@@ -111,9 +144,16 @@ export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
     event.altKey ||
     event.currentTarget.target === "_blank"
   )
-    return
+}
+
+export function onLinkClick(event: React.MouseEvent<HTMLAnchorElement>) {
+  if (!isPlainClick(event)) return
   event.preventDefault()
-  navigate(event.currentTarget.pathname + event.currentTarget.search)
+  navigate(
+    event.currentTarget.pathname +
+      event.currentTarget.search +
+      event.currentTarget.hash
+  )
 }
 
 // While `dirty`, closing the tab or leaving the page asks first.

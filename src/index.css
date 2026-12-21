@@ -27,6 +27,10 @@
   --muted-foreground: oklch(0.52 0.008 262);
   /* Decoration only (· separators, list markers): never for text to read. */
   --subtle-foreground: oklch(0.6 0.008 262);
+  /* Text on top of photos and video: a dark scrim under white text. The same
+     in light and dark mode, because the media doesn't change with the theme. */
+  --scrim: oklch(0.15 0.004 262);
+  --on-scrim: oklch(1 0 0);
   --accent: oklch(0.955 0.004 262); /* BRAND tint */
   --accent-foreground: oklch(0.24 0.004 262); /* BRAND */
   --destructive: oklch(0.53 0.2 27);
@@ -159,6 +163,8 @@
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-subtle-foreground: var(--subtle-foreground);
+  --color-scrim: var(--scrim);
+  --color-on-scrim: var(--on-scrim);
   --color-hover: var(--hover);
   --color-selected: var(--selected);
   --color-accent: var(--accent);
@@ -219,6 +225,10 @@
   --animate-fade: app-fade 200ms var(--ease-enter) backwards;
   --animate-enter: app-enter 300ms var(--ease-enter) backwards;
   --animate-enter-up: app-enter-up 300ms var(--ease-enter) backwards;
+  /* Swapping between log in and create an account: the form lifts, shrinks a
+     little and blurs away, then the other one settles in the same way. */
+  --animate-swap-in: swap-in 300ms var(--ease-enter) backwards;
+  --animate-swap-out: swap-out 300ms var(--ease-exit) forwards;
 }
 
 /* Fade in: route changes, skeleton-to-content swaps. */
@@ -232,6 +242,22 @@
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+/* Log in <-> create an account (src/features/auth/auth-pages.tsx). The blur
+   is brief and only on this one swap. */
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.97);
+    filter: blur(4px);
+  }
+}
+@keyframes swap-out {
+  to {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.97);
+    filter: blur(4px);
   }
 }
 /* The same, rising 8 px: content that appears below the reader's eye. */

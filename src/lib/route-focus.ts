@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react"
 
-import { announce } from "@/components/live-region"
+import { announce } from "@/lib/announce"
 import { TITLE_SUFFIX } from "@/lib/route"
 
 // After an in-app navigation, focus would otherwise fall back to <body>

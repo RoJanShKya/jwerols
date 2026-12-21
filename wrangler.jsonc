@@ -1,8 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // my-app: the Worker name, lowercase kebab-case. Live at
+  // jwerols: the Worker name, lowercase kebab-case. Live at
   // https://<name>.<your-subdomain>.workers.dev after `pnpm run deploy`.
-  "name": "my-app",
+  "name": "jwerols",
   "main": "worker/index.ts",
   "compatibility_date": "2026-10-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -10,20 +10,22 @@
   "preview_urls": false,
   "assets": {
     "not_found_handling": "single-page-application",
-    // API requests reach the Worker; everything else is the React app.
-    "run_worker_first": ["/api/*"]
+    // The Worker reads assets through this binding (worker/routes/media.ts).
+    "binding": "ASSETS",
+    // API and video requests reach the Worker; everything else is the React app.
+    "run_worker_first": ["/api/*", "/media/*"]
   },
-  // Optional: a D1 database. Create it with
-  //   npx wrangler d1 create my-app
-  // paste the ID below, uncomment, then run `pnpm cf-typegen`.
-  // "d1_databases": [
-  //   {
-  //     "binding": "DB",
-  //     "database_name": "my-app",
-  //     "database_id": "{{D1_DATABASE_ID}}",
-  //     "migrations_dir": "migrations"
-  //   }
-  // ],
+  // The catalogue database (D1). Local development and tests use a local
+  // copy. Remote migrations: `pnpm db:migrate:remote` (owner's go-ahead,
+  // after a backup once there is real data).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "jwerols",
+      "database_id": "5db25312-d411-4771-aa7e-441872752449",
+      "migrations_dir": "migrations"
+    }
+  ],
   // Optional: an R2 bucket for uploaded files (bytes never go in D1).
   //   npx wrangler r2 bucket create my-app-files
   // "r2_buckets": [{ "binding": "FILES", "bucket_name": "my-app-files" }],

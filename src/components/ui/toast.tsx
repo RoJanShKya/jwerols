@@ -5,6 +5,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
+import { toast } from "@/components/ui/toast-manager"
 import {
   XIcon,
   CircleCheckIcon,
@@ -13,8 +14,6 @@ import {
   OctagonXIcon,
   Loader2Icon,
 } from "lucide-react"
-
-const toast = ToastPrimitive.createToastManager()
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />
@@ -120,7 +119,7 @@ function ToastAction({
 function ToastClose({
   className,
   children,
-  render = <Button variant="ghost" size="icon-xs" />,
+  render = <Button variant="ghost" size="icon-xs" aria-label="Close toast" />,
   ...props
 }: ToastPrimitive.Close.Props) {
   return (
@@ -222,9 +221,6 @@ function Toaster({
   )
 }
 
-const createToastManager = ToastPrimitive.createToastManager
-const useToastManager = ToastPrimitive.useToastManager
-
 export {
   Toaster,
   Toast,
@@ -236,7 +232,4 @@ export {
   ToastProvider,
   ToastTitle,
   ToastViewport,
-  createToastManager,
-  toast,
-  useToastManager,
 }

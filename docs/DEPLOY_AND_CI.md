@@ -98,7 +98,7 @@ With the owner, once:
 
 1. **Account:** `npx wrangler login` with the project's Cloudflare account; `npx wrangler whoami` shows the right account.
 2. **Resources** (only those the app uses):
-   - `npx wrangler d1 create {{PROJECT_SLUG}}` → put the `database_id` in `wrangler.jsonc`.
+   - `npx wrangler d1 create {{PROJECT_SLUG}}` → put the `database_id` in `wrangler.jsonc` (JWEROLS: it currently holds the placeholder `{{D1_DATABASE_ID}}`, and a deploy fails until it is replaced).
    - `npx wrangler r2 bucket create {{PROJECT_SLUG}}-files`.
    - KV, Queues, Vectorize as needed ([`BACKEND_CLOUDFLARE.md` §10](./BACKEND_CLOUDFLARE.md#10-wranglerjsonc-reference)).
    - `pnpm cf-typegen`, commit the updated types.

@@ -1,10 +1,24 @@
-﻿import { useState, type ReactNode } from "react"
-import { Menu, Search, ShoppingBag } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
+import { LogOut, ShoppingBag, User } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { buttonVariants } from "@/components/ui/button-variants"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
 import {
   Sheet,
   SheetContent,
@@ -14,14 +28,23 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
+import {
+  SLIDE_ITEM,
+  SlideHighlight,
+  SlidingNav,
+} from "@/features/storefront/sliding-nav"
+import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
+import { signOut, useAuth } from "@/lib/auth"
+import { useHashScroll } from "@/lib/hash-scroll"
 import { FADE } from "@/lib/motion"
-import { onLinkClick, usePath } from "@/lib/route"
+import { notify, notifyError } from "@/lib/notify"
+import { onLinkClick, usePath, useRoute, useSearch } from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
 // The shop front's frame: an announcement bar, a sticky header with the
-// sections, search, theme and cart, and a footer with the shop's policies.
+// sections, theme and cart, and a footer with the shop's policies.
 // Everything shown here comes from the owner's decisions (data.ts); nothing
 // is invented. No logo yet, so the name is a plain wordmark ({{LOGO}}).
 
@@ -42,98 +65,151 @@ function Wordmark({ className }: { className?: string }) {
 
 function AnnouncementBar() {
   return (
-    <div className="bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground">
-      <p className="mx-auto max-w-260 px-4 py-2 text-center text-meta sm:px-6">
+    // A landmark of its own, so its text isn't outside every region of the page.
+    <div
+      role="region"
+      aria-label="Announcement"
+      className="bg-primary text-primary-foreground dark:bg-secondary dark:text-secondary-foreground"
+    >
+      <p className="mx-auto max-w-7xl px-4 py-2 text-center text-meta sm:px-6 lg:px-10">
         {SHOP_FACTS.announcement}
       </p>
     </div>
   )
 }
 
+// The same links on every page. The home page's sections jump within the
+// page there; from any other page they go to the home page and scroll to the
+// section (src/lib/hash-scroll.ts).
+function useNavLinks() {
+  const onHome = useRoute().name === "home"
+  return [
+    { href: "/shop", label: "Shop", spa: true },
+    ...SECTION_LINKS.map(({ id, label }) =>
+      onHome
+        ? { href: `#${id}`, label, spa: false }
+        : { href: `/#${id}`, label, spa: true }
+    ),
+  ]
+}
+
+// Three bars that turn into a cross while the menu is open: the outer two
+// slide to the middle and tilt, and the middle one slips away to the right,
+// thinning as it goes. Closing runs it backwards: the bars part first, then
+// the middle one slides back in from the right.
+function MenuIcon({ open }: { open: boolean }) {
+  // Moves are in pixels of the 24-unit drawing, so they don't change with the
+  // page's text size.
+  const bar =
+    "[transform-box:fill-box] transition-[translate,rotate,scale,opacity] motion-reduce:transition-none"
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <line
+        x1="4"
+        y1="6"
+        x2="20"
+        y2="6"
+        className={cn(
+          bar,
+          "origin-center duration-300 ease-ios",
+          open && "translate-y-[6px] rotate-45"
+        )}
+      />
+      <line
+        x1="4"
+        y1="12"
+        x2="20"
+        y2="12"
+        className={cn(
+          bar,
+          // Shrinks toward its right end while sliding right; fades a touch
+          // faster than it moves so the last of it just slips out of sight.
+          "origin-right [transition-duration:380ms,380ms,380ms,260ms] ease-[cubic-bezier(0.45,0,0.25,1)]",
+          open ? "translate-x-[5px] scale-x-0 opacity-0" : "delay-100"
+        )}
+      />
+      <line
+        x1="4"
+        y1="18"
+        x2="20"
+        y2="18"
+        className={cn(
+          bar,
+          "origin-center duration-300 ease-ios",
+          open && "-translate-y-[6px] -rotate-45"
+        )}
+      />
+    </svg>
+  )
+}
+// The phone menu. It opens from the button that was pressed (growing out of
+// it, not sliding in from the side), and that button becomes a cross to
+// close it. Escape, a tap outside, or choosing a link closes it too.
 function MobileMenu() {
   const [open, setOpen] = useState(false)
+  const links = useNavLinks()
+
+  // The button is hidden from the tablet size up: close with it.
+  useEffect(() => {
+    const wide = window.matchMedia("(min-width: 768px)")
+    const close = () => wide.matches && setOpen(false)
+    wide.addEventListener("change", close)
+    return () => wide.removeEventListener("change", close)
+  }, [])
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
         render={
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Open menu"
-            className="-ml-2 size-11 md:hidden"
+            aria-label={open ? "Close menu" : "Open menu"}
+            className={cn("-ml-2 size-11 md:hidden", SLIDE_ITEM)}
           >
-            <Menu aria-hidden="true" />
+            <MenuIcon open={open} />
           </Button>
         }
       />
-      <SheetContent side="left" className="w-[min(18rem,85vw)] gap-0 p-0">
-        <SheetHeader className="px-4 py-4">
-          <SheetTitle className="tracking-[0.22em]">{APP_NAME}</SheetTitle>
-          <SheetDescription className="sr-only">Sections</SheetDescription>
-        </SheetHeader>
-        <nav aria-label="Main" className="px-2 pb-4">
-          <ul className="flex flex-col gap-0.5">
-            {SECTION_LINKS.map(({ id, label }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  onClick={() => setOpen(false)}
-                  className="flex h-11 items-center rounded-lg px-3 text-sm outline-none hover:bg-hover focus-visible:ring-3 focus-visible:ring-ring"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
+      <PopoverContent
+        align="start"
+        sideOffset={6}
+        aria-label="Menu"
+        className={cn(
+          "w-[min(18rem,calc(100vw-1rem))] gap-0 p-0",
+          // Grows out of the middle of the hamburger button (22px across and
+          // 28px up from the menu's top-left corner) instead of popping in
+          // near its final size. "!" wins over the component's own 95% / 8px.
+          "origin-[22px_-28px]! duration-300 ease-ios",
+          "data-[side=bottom]:slide-in-from-top-0! data-open:duration-300 data-open:zoom-in-50!",
+          "data-closed:zoom-out-50!"
+        )}
+      >
+        <nav aria-label="Main" className="p-2">
+          <SlideHighlight>
+            <SlidingNav
+              links={links}
+              onNavigate={() => setOpen(false)}
+              className="flex flex-col gap-0.5"
+              linkClassName="h-11"
+            />
+          </SlideHighlight>
         </nav>
-      </SheetContent>
-    </Sheet>
+        <div className="flex items-center justify-between border-t py-2 pr-3 pl-5 sm:hidden">
+          <span className="text-sm text-muted-foreground">Theme</span>
+          <ThemeMenu className="size-11" />
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }
-
-function SearchSheet() {
-  return (
-    <Sheet>
-      <SheetTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Search"
-            className="size-11 md:size-9"
-          >
-            <Search aria-hidden="true" />
-          </Button>
-        }
-      />
-      <SheetContent side="top" className="gap-0">
-        <SheetHeader>
-          <SheetTitle>Search</SheetTitle>
-          <SheetDescription>
-            Search by product or category. Results appear once the catalogue is
-            added.
-          </SheetDescription>
-        </SheetHeader>
-        <form
-          role="search"
-          onSubmit={(event) => event.preventDefault()}
-          className="mx-auto w-full max-w-xl px-4 pb-6"
-        >
-          <label htmlFor="shop-search" className="sr-only">
-            Search the shop
-          </label>
-          <Input
-            id="shop-search"
-            type="search"
-            placeholder="Search earrings, necklaces, ringsâ€¦"
-            autoComplete="off"
-          />
-        </form>
-      </SheetContent>
-    </Sheet>
-  )
-}
-
 function CartSheet() {
   return (
     <Sheet>
@@ -143,7 +219,7 @@ function CartSheet() {
             variant="ghost"
             size="icon"
             aria-label="Cart, 0 items"
-            className="size-11 md:size-9"
+            className={cn("size-11 md:size-9", SLIDE_ITEM)}
           >
             <ShoppingBag aria-hidden="true" />
           </Button>
@@ -167,32 +243,114 @@ function CartSheet() {
   )
 }
 
+// Same size and spacing as the theme and cart buttons beside it: 44px to tap
+// on a phone, 36px with a mouse. Signed out it is a link to /login (and brings
+// the person back to this page afterwards); signed in it opens a small menu.
+function AccountMenu() {
+  const { user, ready } = useAuth()
+  const path = usePath()
+  const search = useSearch()
+  const size = "size-11 md:size-9"
+
+  // Until we know, keep the button's space so nothing shifts.
+  if (!ready) return <span aria-hidden="true" className={size} />
+
+  if (!user) {
+    const here = path + search
+    const returnTo =
+      path === "/" || path === "/login" || path === "/signup"
+        ? ""
+        : `?next=${encodeURIComponent(here)}`
+    return (
+      <a
+        href={`/login${returnTo}`}
+        onClick={onLinkClick}
+        aria-label="Log in"
+        title="Log in"
+        className={cn(
+          buttonVariants({ variant: "ghost", size: "icon" }),
+          size,
+          SLIDE_ITEM
+        )}
+      >
+        <User aria-hidden="true" />
+      </a>
+    )
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut()
+      notify("Signed out")
+    } catch (error) {
+      notifyError("Couldn't sign out", error)
+    }
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Account"
+            title="Account"
+            className={cn(size, SLIDE_ITEM)}
+          >
+            <User aria-hidden="true" />
+          </Button>
+        }
+      />
+      <DropdownMenuContent align="end" className="w-60">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel className="flex flex-col gap-0.5 py-2">
+            <span className="truncate text-sm font-medium text-foreground">
+              {user.name}
+            </span>
+            <span className="truncate text-meta font-normal text-muted-foreground">
+              {user.email}
+            </span>
+          </DropdownMenuLabel>
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => void handleSignOut()}>
+          <LogOut aria-hidden="true" />
+          Sign out
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
 function Header() {
+  const links = useNavLinks()
   return (
     <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-14 max-w-260 items-center gap-2 px-4 sm:px-6">
+      <SlideHighlight className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 sm:px-6 lg:px-10">
         <MobileMenu />
-        <Wordmark />
+        {/* Tall enough to tap on a phone (44px), as the other header buttons.
+            The logo is the one link that gets no highlight. */}
+        <span data-slide-skip className="contents">
+          <Wordmark className="inline-flex min-h-11 items-center md:min-h-0" />
+        </span>
         <nav aria-label="Main" className="ml-8 hidden md:block">
-          <ul className="flex items-center gap-1">
-            {SECTION_LINKS.map(({ id, label }) => (
-              <li key={id}>
-                <a
-                  href={`#${id}`}
-                  className="flex h-9 items-center rounded-lg px-3 text-sm text-muted-foreground transition-colors duration-150 outline-none hover:bg-hover hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring motion-reduce:transition-none"
-                >
-                  {label}
-                </a>
-              </li>
-            ))}
-          </ul>
+          <SlidingNav
+            links={links}
+            className="flex items-center gap-1"
+            linkClassName="h-9 text-muted-foreground"
+          />
         </nav>
         <div className="ml-auto flex items-center gap-1">
-          <SearchSheet />
-          <ThemeMenu className="size-11 md:size-9" />
+          <SearchButton />
+          {/* Phones are too narrow for four buttons: theme moves into the menu. */}
+          <ThemeMenu
+            className={cn("size-11 max-sm:hidden md:size-9", SLIDE_ITEM)}
+          />
+          <AccountMenu />
           <CartSheet />
         </div>
-      </div>
+      </SlideHighlight>
     </header>
   )
 }
@@ -200,7 +358,7 @@ function Header() {
 function Footer() {
   return (
     <footer className="border-t bg-card">
-      <div className="mx-auto grid max-w-260 gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_repeat(3,1fr)]">
+      <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1.2fr_repeat(3,1fr)] lg:px-10">
         <div>
           <Wordmark />
           <p className="mt-3 max-w-xs text-meta text-muted-foreground">
@@ -219,8 +377,8 @@ function Footer() {
         ))}
       </div>
       <div className="border-t">
-        <p className="mx-auto max-w-260 px-4 py-4 text-meta text-muted-foreground sm:px-6">
-          Â© {new Date().getFullYear()} {APP_NAME}
+        <p className="mx-auto max-w-7xl px-4 py-4 text-meta text-muted-foreground sm:px-6 lg:px-10">
+          © {new Date().getFullYear()} {APP_NAME}
         </p>
       </div>
     </footer>
@@ -230,6 +388,7 @@ function Footer() {
 export function StorefrontLayout({ children }: { children: ReactNode }) {
   const path = usePath()
   useRouteFocus(path)
+  useHashScroll(path)
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <a

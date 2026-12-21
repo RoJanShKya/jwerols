@@ -138,45 +138,43 @@ export function ThemeProvider({
     }
   }, [theme, applyTheme])
 
-  React.useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.repeat) {
-        return
-      }
+  // The key handler reads the latest theme without re-binding the listener.
+  const onKeyDown = React.useEffectEvent((event: KeyboardEvent) => {
+    if (event.repeat) {
+      return
+    }
 
-      if (event.metaKey || event.ctrlKey || event.altKey) {
-        return
-      }
+    if (event.metaKey || event.ctrlKey || event.altKey) {
+      return
+    }
 
-      if (isEditableTarget(event.target)) {
-        return
-      }
+    if (isEditableTarget(event.target)) {
+      return
+    }
 
-      if (event.key.toLowerCase() !== "d") {
-        return
-      }
+    if (event.key.toLowerCase() !== "d") {
+      return
+    }
 
-      setThemeState((currentTheme) => {
-        const nextTheme =
-          currentTheme === "dark"
+    // Decide from the theme we have, then save and set it as two plain
+    // steps (setTheme): an updater function must not save anything itself.
+    const nextTheme =
+      theme === "dark"
+        ? "light"
+        : theme === "light"
+          ? "dark"
+          : getSystemTheme() === "dark"
             ? "light"
-            : currentTheme === "light"
-              ? "dark"
-              : getSystemTheme() === "dark"
-                ? "light"
-                : "dark"
+            : "dark"
+    setTheme(nextTheme)
+  })
 
-        localStorage.setItem(storageKey, nextTheme)
-        return nextTheme
-      })
-    }
-
-    window.addEventListener("keydown", handleKeyDown)
-
+  React.useEffect(() => {
+    window.addEventListener("keydown", onKeyDown)
     return () => {
-      window.removeEventListener("keydown", handleKeyDown)
+      window.removeEventListener("keydown", onKeyDown)
     }
-  }, [storageKey])
+  }, [])
 
   React.useEffect(() => {
     const handleStorageChange = (event: StorageEvent) => {

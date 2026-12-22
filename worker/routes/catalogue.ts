@@ -23,6 +23,11 @@ export const catalogue = new Hono<AppEnv>()
 // Public data, the same for everyone: a short cache keeps repeat visits and
 // the database cheap. Prices and stock are checked again server-side at
 // checkout, so a 30 second delay never decides what someone pays.
+// A category the shop may show: not hidden, and not under a hidden one.
+const SHOWN = (alias: string) =>
+  `${alias}.hidden_at IS NULL AND (${alias}.parent_id IS NULL OR NOT EXISTS
+     (SELECT 1 FROM categories h WHERE h.id = ${alias}.parent_id AND h.hidden_at IS NOT NULL))`
+
 const PUBLIC_CACHE = "public, max-age=30, stale-while-revalidate=120"
 
 // GET /api/categories
@@ -35,6 +40,7 @@ catalogue.get("/categories", async (c) => {
                      OR p.category_id IN (SELECT id FROM categories WHERE parent_id = c.id))
             ) AS productCount
        FROM categories c
+      WHERE ${SHOWN("c")}
       ORDER BY c.sort_order, c.name`
   ).all<{
     id: string
@@ -114,7 +120,7 @@ catalogue.get("/products", async (c) => {
   const scopeParams: unknown[] = []
   if (q.category) {
     const category = await c.env.DB.prepare(
-      "SELECT id FROM categories WHERE slug = ?"
+      `SELECT id FROM categories c WHERE slug = ? AND ${SHOWN("c")}`
     )
       .bind(q.category)
       .first<{ id: string }>()
@@ -361,7 +367,7 @@ catalogue.get("/search/suggest", async (c) => {
     db
       .prepare(
         `SELECT slug, name FROM categories
-          WHERE (${named})
+          WHERE (${named}) AND ${SHOWN("categories")}
             AND EXISTS (SELECT 1 FROM products p
                          WHERE p.status = 'active'
                            AND (p.category_id = categories.id

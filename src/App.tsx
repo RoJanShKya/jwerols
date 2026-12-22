@@ -27,6 +27,16 @@ const AdminsPage = lazy(() =>
     default: m.AdminsPage,
   }))
 )
+const ProductsPage = lazy(() =>
+  import("@/features/admin/products-page").then((m) => ({
+    default: m.ProductsPage,
+  }))
+)
+const CategoriesPage = lazy(() =>
+  import("@/features/admin/categories-page").then((m) => ({
+    default: m.CategoriesPage,
+  }))
+)
 const NewPasswordPage = lazy(() =>
   import("@/features/admin/new-password-page").then((m) => ({
     default: m.NewPasswordPage,
@@ -58,6 +68,10 @@ function page(route: Route) {
       return <TodayPage />
     case "admin-admins":
       return <AdminsPage />
+    case "admin-products":
+      return <ProductsPage />
+    case "admin-categories":
+      return <CategoriesPage />
     case "not-found":
       return <NotFoundPage />
   }
@@ -83,7 +97,12 @@ export default function App() {
       </ChunkBoundary>
     )
   }
-  if (route.name === "admin" || route.name === "admin-admins") {
+  if (
+    route.name === "admin" ||
+    route.name === "admin-admins" ||
+    route.name === "admin-products" ||
+    route.name === "admin-categories"
+  ) {
     return (
       <ChunkBoundary resetKey={path}>
         <Suspense fallback={null}>

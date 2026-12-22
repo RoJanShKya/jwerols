@@ -1,5 +1,7 @@
 import {
+  FolderTree,
   LayoutDashboard,
+  Package,
   ShieldUser,
   Sparkles,
   type LucideIcon,
@@ -35,6 +37,20 @@ export const ADMIN_NAV: NavItem[] = [
     icon: LayoutDashboard,
     path: "/admin",
     routes: ["admin"],
+  },
+  {
+    id: "products",
+    label: "Products",
+    icon: Package,
+    path: "/admin/products",
+    routes: ["admin-products"],
+  },
+  {
+    id: "categories",
+    label: "Categories",
+    icon: FolderTree,
+    path: "/admin/categories",
+    routes: ["admin-categories"],
   },
   {
     id: "admins",

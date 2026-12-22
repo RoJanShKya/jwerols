@@ -244,3 +244,102 @@ export const GOOGLE_ERRORS = [
   "disabled", // this account has been turned off
 ] as const
 export type GoogleError = (typeof GOOGLE_ERRORS)[number]
+
+// ---- Admin catalogue (AD2) ----
+
+export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number]
+
+// A product with this many or fewer left counts as "low" in the admin list.
+// (It becomes a setting with the rest of the shop's settings, AD6.)
+export const LOW_STOCK = 3
+
+export const ADMIN_PRODUCT_SORTS = [
+  "updated",
+  "newest",
+  "name",
+  "price-asc",
+  "price-desc",
+  "stock-asc",
+  "stock-desc",
+] as const
+export type AdminProductSort = (typeof ADMIN_PRODUCT_SORTS)[number]
+
+// GET /api/admin/products?q=&status=&category=&stock=out|low|in
+//   &missing=photo|description&sort=&page=&pageSize=
+// Every status is listed (the shop only shows "active"). With q, best match
+// first unless sort is given.
+export type AdminProductRow = {
+  id: string
+  slug: string
+  sku: string
+  name: string
+  status: ProductStatus
+  price: number
+  salePrice: number | null
+  stock: number
+  categoryId: string
+  categoryName: string
+  imageUrl: string | null
+  imageCount: number
+  hasDescription: boolean
+  updatedAt: string
+}
+export type AdminProductListResponse = {
+  products: AdminProductRow[]
+  total: number
+  page: number
+  pageSize: number
+  // Across the whole catalogue (ignoring the filters), for the status tabs.
+  counts: Record<ProductStatus | "all", number>
+}
+
+// POST /api/admin/products/status { ids, status }: publish, unpublish or
+// archive up to BULK_MAX products at once. `changed` lists what really
+// moved and from where, so one Undo can put each back. Products that were
+// already in that status are left out.
+export const BULK_MAX = 50
+export type BulkStatusRequest = { ids: string[]; status: ProductStatus }
+export type BulkStatusResponse = {
+  changed: { id: string; from: ProductStatus }[]
+}
+
+// ---- Admin categories (AD2-5) ----
+
+export const CATEGORY_NAME_MAX = 60
+
+// GET /api/admin/categories: every category, hidden ones too, in menu order
+// (roots first by sort order, each followed by its children). The tree is two
+// levels deep: a category is a root or sits under a root.
+export type AdminCategory = {
+  id: string
+  // The web address (/shop/:slug). Fixed once created, so links keep working.
+  slug: string
+  name: string
+  parentId: string | null
+  hidden: boolean
+  // Products directly in this category, any status.
+  productCount: number
+  childCount: number
+}
+export type AdminCategoriesResponse = { categories: AdminCategory[] }
+
+// POST /api/admin/categories { name, slug?, parentId } answers 201 with the
+// new category. PATCH /api/admin/categories/:id { name?, parentId?, hidden? }
+// and PUT /api/admin/categories/order answer with the whole list again.
+export type CreateCategoryRequest = {
+  name: string
+  slug?: string
+  parentId: string | null
+}
+export type UpdateCategoryRequest = {
+  name?: string
+  parentId?: string | null
+  hidden?: boolean
+}
+// The new order of one group of siblings (parentId null = the roots). It must
+// list exactly the categories that are in that group now.
+export type ReorderCategoriesRequest = {
+  parentId: string | null
+  ids: string[]
+}

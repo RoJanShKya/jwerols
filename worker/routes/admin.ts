@@ -13,6 +13,8 @@ import { readSessionToken, requireRole, type UserEnv } from "../auth"
 import { HttpError, parseBody } from "../http"
 import { hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
+import { adminCategories } from "./admin-categories"
+import { adminProducts } from "./admin-products"
 import { adminUsers } from "./admin-users"
 
 // The admin dashboard's API. Everything under /api/admin/* needs an admin:
@@ -102,3 +104,5 @@ admin.post(
 
 // Every admin router is mounted here, after the guard, so it is covered.
 admin.route("/", adminUsers)
+admin.route("/", adminProducts)
+admin.route("/", adminCategories)

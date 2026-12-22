@@ -24,6 +24,8 @@ export type Route =
   // The admin area: /admin (today) and /admin/admins.
   | { name: "admin" }
   | { name: "admin-admins" }
+  | { name: "admin-products" }
+  | { name: "admin-categories" }
   | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
@@ -36,6 +38,8 @@ const STATIC: Record<string, Route> = {
   "/new-password": { name: "new-password" },
   "/admin": { name: "admin" },
   "/admin/admins": { name: "admin-admins" },
+  "/admin/products": { name: "admin-products" },
+  "/admin/categories": { name: "admin-categories" },
 }
 
 export function parseRoute(pathname: string): Route {

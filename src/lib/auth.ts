@@ -71,6 +71,15 @@ export function safeNext(search: string) {
   return sanitizeNext(new URLSearchParams(search).get("next"))
 }
 
+/** Where someone goes after signing in. An admin goes to the dashboard
+ *  unless they were already heading to an admin page: the shop page a
+ *  customer left (the "Log in" link remembers it) is not where an admin
+ *  signing in wants to be. Everyone else goes to `next`. */
+export function landingFor(user: AuthUser, next: string) {
+  if (user.role !== "admin") return next
+  return /^\/admin(?:[/?#]|$)/.test(next) ? next : "/admin"
+}
+
 // A same-site path, or "/" for anything else.
 function sanitizeNext(next: string | null) {
   // Only "/something": not "//other.site", "/\other.site" or a full address.

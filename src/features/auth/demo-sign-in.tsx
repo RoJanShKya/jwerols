@@ -3,7 +3,7 @@ import type { AuthResponse, ConfigResponse, Role } from "@shared/api"
 
 import { Button } from "@/components/ui/button"
 import { errorMessage, post } from "@/lib/api"
-import { applySignedIn } from "@/lib/auth"
+import { applySignedIn, landingFor } from "@/lib/auth"
 import { notify } from "@/lib/notify"
 import { navigate } from "@/lib/route"
 import { useResource } from "@/lib/resource"
@@ -26,7 +26,7 @@ export function DemoSignIn({ next }: { next: string }) {
     try {
       const { user } = await post<AuthResponse>("/api/auth/demo", { role })
       applySignedIn(user)
-      navigate(next === "/" && user.role === "admin" ? "/admin" : next)
+      navigate(landingFor(user, next))
     } catch (error) {
       notify("Couldn't sign in", {
         type: "error",

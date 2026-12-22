@@ -18,6 +18,7 @@ import { ApiRequestError, errorMessage } from "@/lib/api"
 import { APP_NAME } from "@/lib/app"
 import {
   googleErrorMessage,
+  landingFor,
   safeNext,
   signIn,
   signUp,
@@ -155,7 +156,7 @@ function AuthFrame({
 function useLeaveWhenSignedIn(next: string) {
   const { user } = useAuth()
   useEffect(() => {
-    if (user) navigate(next, { replace: true })
+    if (user) navigate(landingFor(user, next), { replace: true })
   }, [user, next])
   return user !== null
 }

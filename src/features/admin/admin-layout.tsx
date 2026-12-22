@@ -222,7 +222,9 @@ export function AdminLayout({ children }: { children: ReactNode }) {
 
   // Signed out: to the sign-in page, and back here afterwards.
   useEffect(() => {
-    if (ready && !user) {
+    // Only from an admin page: a second run of this effect (React's dev
+    // double run) would otherwise wrap the sign-in address inside itself.
+    if (ready && !user && window.location.pathname.startsWith("/admin")) {
       const here = window.location.pathname + window.location.search
       navigate(`/login?next=${encodeURIComponent(here)}`, { replace: true })
     }

@@ -562,3 +562,28 @@ export type UpdateProductRequest = ProductInput & {
   reason?: StockReason
   updatedAt: string
 }
+
+// ---- Product photos (AD2-3) ----
+
+export const IMAGE_LIMITS = {
+  maxBytes: 5 * 1024 * 1024,
+  maxPerProduct: 10,
+  altMax: 140,
+} as const
+// What an upload may be. The type is checked against the file's first bytes.
+export const IMAGE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+}
+
+// The first photo is the cover. `url` is where the page can show it now
+// (drafts too).
+export type AdminImage = { id: string; url: string; alt: string }
+export type AdminImagesResponse = { images: AdminImage[] }
+// POST /api/admin/products/:id/images: multipart form data, fields `file` and
+// `alt`; answers 201 with the whole list. PATCH .../images/:imageId { alt };
+// PUT .../images/order { ids } (the first is the cover); DELETE .../images/:imageId.
+export type ImageAltRequest = { alt: string }
+export type ImageOrderRequest = { ids: string[] }

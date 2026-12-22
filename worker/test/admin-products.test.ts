@@ -208,11 +208,16 @@ describe("GET /api/admin/products", () => {
 })
 
 describe("POST /api/admin/products/status", () => {
-  // Publishing needs a description (AD2-2); p3 was made without one.
+  // Publishing needs a description and a photo; p3 was made without them.
   beforeAll(async () => {
-    await env.DB.prepare(
-      "UPDATE products SET description = 'Freshwater pearls' WHERE id = 'p3'"
-    ).run()
+    await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE products SET description = 'Freshwater pearls' WHERE id = 'p3'"
+      ),
+      env.DB.prepare(
+        "INSERT INTO product_images (id, product_id, url, alt) VALUES ('i3', 'p3', '/img/p3.jpg', 'Pearl earrings')"
+      ),
+    ])
   })
   const post = (body: unknown, cookie = admin) =>
     send<BulkStatusResponse & Failure>(

@@ -16,6 +16,7 @@ import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
 import { adminCategories } from "./admin-categories"
 import { adminProductEdits } from "./admin-product-edits"
 import { adminProductEditor } from "./admin-product-editor"
+import { adminProductImages } from "./admin-product-images"
 import { adminProductImport } from "./admin-product-import"
 import { adminProducts } from "./admin-products"
 import { adminUsers } from "./admin-users"
@@ -113,4 +114,5 @@ admin.route("/", adminProductEdits)
 // editor, whose /products/:id would otherwise take it.
 admin.route("/", adminProductImport)
 admin.route("/", adminProductEditor)
+admin.route("/", adminProductImages)
 admin.route("/", adminCategories)

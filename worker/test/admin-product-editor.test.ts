@@ -77,6 +77,14 @@ const form = (p: AdminProduct): UpdateProductRequest => ({
   seoDescription: p.seoDescription,
   updatedAt: p.updatedAt,
 })
+// A photo row is enough for the publish check; the upload itself is tested
+// in admin-product-images.test.ts.
+const addPhoto = (productId: string) =>
+  env.DB.prepare(
+    "INSERT INTO product_images (id, product_id, url, alt) VALUES (?, ?, '/img/x.jpg', 'x')"
+  )
+    .bind(`ph-${productId}`, productId)
+    .run()
 const count = async (sql: string) =>
   (await env.DB.prepare(sql).first<{ n: number }>())?.n ?? 0
 
@@ -226,6 +234,7 @@ describe("save", () => {
 
   it("doesn't let a published product lose its description", async () => {
     const p = (await create({ ...NEW, sku: "ED-6", name: "Live one" })).body
+    await addPhoto(p.id)
     await send(
       env,
       "POST",
@@ -259,12 +268,13 @@ describe("save", () => {
   })
 })
 
-describe("publishing needs a description", () => {
+describe("publishing needs a description and a photo", () => {
   it("skips a product without one and says why", async () => {
     const bare = (
       await create({ ...NEW, sku: "ED-7", name: "Bare", description: "" })
     ).body
     const ready = (await create({ ...NEW, sku: "ED-8", name: "Ready" })).body
+    await addPhoto(ready.id)
     const r = await send<BulkStatusResponse>(
       env,
       "POST",
@@ -274,7 +284,11 @@ describe("publishing needs a description", () => {
     )
     expect(r.body.changed.map((c) => c.id)).toEqual([ready.id])
     expect(r.body.blocked).toEqual([
-      { id: bare.id, name: "Bare", reason: "Add a description first." },
+      {
+        id: bare.id,
+        name: "Bare",
+        reason: "Add a description and a photo first.",
+      },
     ])
     expect((await read(bare.id)).body.status).toBe("draft")
     // Unpublishing and archiving never need one.

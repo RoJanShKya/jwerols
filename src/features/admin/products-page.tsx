@@ -527,7 +527,7 @@ function useStatusChanges(onDone: () => void) {
               .slice(0, 3)
               .join(
                 ", "
-              )}${blocked.length > 3 ? " and more" : ""}: add a description first.`,
+              )}${blocked.length > 3 ? " and more" : ""}: each needs a description and a photo.`,
           }
         )
         if (changed.length === 0) return

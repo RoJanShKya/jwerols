@@ -129,8 +129,8 @@ export function StatusPanel({
           <Need done={hasDescription}>Description</Need>
           <Need done={product.imageCount > 0}>
             {product.imageCount > 0
-              ? `${product.imageCount} photos`
-              : "A photo (adding photos is coming soon)"}
+              ? `${product.imageCount} ${product.imageCount === 1 ? "photo" : "photos"}`
+              : "A photo"}
           </Need>
         </ul>
       )}

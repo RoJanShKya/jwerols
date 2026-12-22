@@ -7,6 +7,7 @@ import { auth } from "./routes/auth"
 import { demo } from "./routes/demo"
 import { google } from "./routes/google"
 import { catalogue } from "./routes/catalogue"
+import { productImages } from "./routes/product-images"
 import { media } from "./routes/media"
 
 // The Worker. Requests to /api/* and /media/* land here (wrangler.jsonc
@@ -23,6 +24,7 @@ app.get("/health", (c) =>
 
 // Public catalogue reads (categories, products): no sign-in needed.
 app.route("/", catalogue)
+app.route("/", productImages)
 
 // Customer accounts: sign up, sign in, sign out, who am I.
 app.route("/", auth)

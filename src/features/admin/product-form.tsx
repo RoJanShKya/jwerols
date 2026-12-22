@@ -21,6 +21,7 @@ import {
   PricingSection,
   SearchSection,
 } from "@/features/admin/product-form-sections"
+import { ProductPhotos } from "@/features/admin/product-photos"
 import { StatusPanel } from "@/features/admin/product-status-panel"
 import { errorMessage, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
@@ -124,40 +125,51 @@ export function ProductForm({
   const stockChanged =
     product !== null && parseWhole(values.stock) !== product.stock
   return (
-    <form onSubmit={save} noValidate className="space-y-4">
+    <div className="space-y-4">
       {product && <StatusPanel product={product} dirty={dirty} />}
-      <BasicsSection
-        values={values}
-        set={set}
-        errors={shown}
-        categories={categoryOptions(categories)}
-      />
-      <PricingSection
-        values={values}
-        set={set}
-        errors={shown}
-        stockChanged={stockChanged}
-        reason={reason}
-        onReason={setReason}
-      />
-      <DetailsSection values={values} set={set} errors={shown} />
-      <SearchSection values={values} set={set} errors={shown} />
-      {error && <FormAlert>{error}</FormAlert>}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={busy}>
-          {busy ? "Saving…" : product ? "Save changes" : "Add product"}
-        </Button>
-        <a
-          href={LIST}
-          onClick={(event) => {
-            event.preventDefault()
-            navigate(LIST)
-          }}
-          className={buttonVariants({ variant: "ghost" })}
-        >
-          {dirty ? "Cancel" : "Back to products"}
-        </a>
-      </div>
-    </form>
+      {/* Photos save on their own, so they sit outside the form: Enter in a
+          description box must not save the product. */}
+      {product ? (
+        <ProductPhotos productId={product.id} productName={product.name} />
+      ) : (
+        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground sm:p-5">
+          Add the product first, then add its photos.
+        </p>
+      )}
+      <form onSubmit={save} noValidate className="space-y-4">
+        <BasicsSection
+          values={values}
+          set={set}
+          errors={shown}
+          categories={categoryOptions(categories)}
+        />
+        <PricingSection
+          values={values}
+          set={set}
+          errors={shown}
+          stockChanged={stockChanged}
+          reason={reason}
+          onReason={setReason}
+        />
+        <DetailsSection values={values} set={set} errors={shown} />
+        <SearchSection values={values} set={set} errors={shown} />
+        {error && <FormAlert>{error}</FormAlert>}
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" disabled={busy}>
+            {busy ? "Saving…" : product ? "Save changes" : "Add product"}
+          </Button>
+          <a
+            href={LIST}
+            onClick={(event) => {
+              event.preventDefault()
+              navigate(LIST)
+            }}
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            {dirty ? "Cancel" : "Back to products"}
+          </a>
+        </div>
+      </form>
+    </div>
   )
 }

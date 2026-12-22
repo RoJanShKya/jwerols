@@ -188,7 +188,8 @@ adminProducts.post("/admin/products/status", async (c) => {
   const marks = ids.map(() => "?").join(", ")
   const { results: before } = await db
     .prepare(
-      `SELECT id, name, status, TRIM(description) != '' AS hasDescription
+      `SELECT id, name, status, TRIM(description) != '' AS hasDescription,
+              EXISTS (SELECT 1 FROM product_images i WHERE i.product_id = products.id) AS hasPhoto
          FROM products WHERE id IN (${marks})`
     )
     .bind(...ids)
@@ -197,6 +198,7 @@ adminProducts.post("/admin/products/status", async (c) => {
       name: string
       status: ProductStatus
       hasDescription: number
+      hasPhoto: number
     }>()
   const wanted = before.filter(
     (row) =>
@@ -204,10 +206,12 @@ adminProducts.post("/admin/products/status", async (c) => {
       (body.onlyFrom === undefined || row.status === body.onlyFrom)
   )
 
-  // A product goes live only with a description. (The photo check waits for
-  // the photo upload, AD2-3.) The write below checks it again.
+  // A product goes live only with a description and a photo. The write below
+  // checks both again.
   const publishing = body.status === "active"
-  const blocked = publishing ? wanted.filter((r) => !r.hasDescription) : []
+  const blocked = publishing
+    ? wanted.filter((r) => !r.hasDescription || !r.hasPhoto)
+    : []
   const blockedIds = new Set(blocked.map((r) => r.id))
   const moving = wanted.filter((r) => !blockedIds.has(r.id))
 
@@ -216,7 +220,7 @@ adminProducts.post("/admin/products/status", async (c) => {
   const statements = moving.flatMap((row) => [
     db
       .prepare(
-        "UPDATE products SET status = ?, updated_at = ? WHERE id = ? AND status = ? AND (? = 0 OR TRIM(description) != '')"
+        "UPDATE products SET status = ?, updated_at = ? WHERE id = ? AND status = ? AND (? = 0 OR (TRIM(description) != '' AND EXISTS (SELECT 1 FROM product_images i WHERE i.product_id = products.id)))"
       )
       .bind(body.status, now, row.id, row.status, publishing ? 1 : 0),
     auditStatement(db, actor, {
@@ -236,7 +240,7 @@ adminProducts.post("/admin/products/status", async (c) => {
     blocked: blocked.map((row) => ({
       id: row.id,
       name: row.name,
-      reason: "Add a description first.",
+      reason: `Add ${[!row.hasDescription && "a description", !row.hasPhoto && "a photo"].filter(Boolean).join(" and ")} first.`,
     })),
   })
 })

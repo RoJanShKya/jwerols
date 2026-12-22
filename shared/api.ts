@@ -113,6 +113,7 @@ export type ProductDetail = {
   // Only filled in when the owner provided it; the page never guesses.
   material: string | null
   color: string | null
+  size: string | null
   inStock: boolean
   // Set only when 1 to 3 are really left, for "Only 2 left".
   lowStock: number | null
@@ -310,6 +311,9 @@ export type BulkStatusRequest = {
 }
 export type BulkStatusResponse = {
   changed: { id: string; from: ProductStatus }[]
+  // Products that were not published because something is missing (a
+  // description), with the reason.
+  blocked: { id: string; name: string; reason: string }[]
 }
 
 // ---- Admin categories (AD2-5) ----
@@ -442,3 +446,119 @@ export type RestoreRequest = {
   items: ({ id: string; updatedAt: string } & Money)[]
 }
 export type RestoreResponse = { restored: number; skipped: number }
+
+// ---- CSV import and export (AD2-7) ----
+
+// GET /api/admin/products/export: every product as a CSV file, in the same
+// columns the import reads. The import columns, in this order:
+export const IMPORT_COLUMNS = [
+  "sku",
+  "name",
+  "category",
+  "price",
+  "sale_price",
+  "stock",
+  "material",
+  "color",
+  "description",
+] as const
+export const IMPORT_MAX_ROWS = 200
+export const IMPORT_MAX_CHARS = 1_000_000
+
+// POST /api/admin/products/import/preview and /import: the same body, the
+// file's text. The preview saves nothing and lists every problem. The import
+// saves only when the preview has none, and answers 409 otherwise.
+export type ImportRequest = { csv: string }
+export type ImportRowAction = "create" | "update" | "same"
+export type ImportRow = {
+  /** The line in the file (the header is line 1). */
+  line: number
+  sku: string
+  name: string
+  action: ImportRowAction
+  /** What would change, in words; empty when nothing would. */
+  summary: string
+  problems: string[]
+}
+export type ImportPreview = {
+  rows: ImportRow[]
+  creating: number
+  updating: number
+  unchanged: number
+  blocked: number
+  /** Problems with the file as a whole (columns, size); no rows are read. */
+  fileProblems: string[]
+}
+export type ImportApplied = {
+  created: number
+  updated: number
+  // Existing products that someone else changed while the import ran.
+  skipped: number
+}
+
+// ---- Product editor (AD2-2) ----
+
+export const PRODUCT_LIMITS = {
+  name: 120,
+  sku: 40,
+  slug: 80,
+  description: 5000,
+  text: 60, // material, colour, size
+  seoTitle: 70,
+  seoDescription: 160,
+} as const
+
+// GET /api/admin/products/:id
+export type AdminProduct = {
+  id: string
+  slug: string
+  sku: string
+  name: string
+  description: string
+  categoryId: string
+  price: number
+  salePrice: number | null
+  stock: number
+  material: string | null
+  color: string | null
+  size: string | null
+  isFeatured: boolean
+  isBestseller: boolean
+  status: ProductStatus
+  seoTitle: string | null
+  seoDescription: string | null
+  imageCount: number
+  updatedAt: string
+}
+
+// What the editor saves. Empty optional text is sent as null.
+export type ProductInput = {
+  name: string
+  sku: string
+  slug: string
+  description: string
+  categoryId: string
+  price: number
+  salePrice: number | null
+  material: string | null
+  color: string | null
+  size: string | null
+  isFeatured: boolean
+  isBestseller: boolean
+  seoTitle: string | null
+  seoDescription: string | null
+}
+// POST /api/admin/products: a new DRAFT. `slug` may be empty (made from the
+// name). Stock starts here; later changes go through `stock` on PUT.
+export type CreateProductRequest = Omit<ProductInput, "slug"> & {
+  slug?: string
+  stock: number
+}
+// PUT /api/admin/products/:id: the whole form. `updatedAt` is the revision the
+// page read; 409 if someone changed the product since. A changed `stock` is
+// recorded with `reason`.
+export type UpdateProductRequest = ProductInput & {
+  stock: number
+  reason?: StockReason
+  updatedAt: string
+}

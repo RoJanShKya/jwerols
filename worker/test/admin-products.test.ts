@@ -208,6 +208,12 @@ describe("GET /api/admin/products", () => {
 })
 
 describe("POST /api/admin/products/status", () => {
+  // Publishing needs a description (AD2-2); p3 was made without one.
+  beforeAll(async () => {
+    await env.DB.prepare(
+      "UPDATE products SET description = 'Freshwater pearls' WHERE id = 'p3'"
+    ).run()
+  })
   const post = (body: unknown, cookie = admin) =>
     send<BulkStatusResponse & Failure>(
       env,

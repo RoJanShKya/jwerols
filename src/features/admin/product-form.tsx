@@ -1,0 +1,163 @@
+import { useState, type FormEvent } from "react"
+import type { AdminProduct, StockReason } from "@shared/api"
+
+import { FormAlert } from "@/components/form-field"
+import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
+import { parseWhole } from "@/features/admin/product-edit-helpers"
+import {
+  EMPTY,
+  categoryOptions,
+  check,
+  fromProduct,
+  sameValues,
+  toBody,
+  type Errors,
+  type Values,
+} from "@/features/admin/product-form-helpers"
+import {
+  BasicsSection,
+  DetailsSection,
+  PricingSection,
+  SearchSection,
+} from "@/features/admin/product-form-sections"
+import { StatusPanel } from "@/features/admin/product-status-panel"
+import { errorMessage, post, put } from "@/lib/api"
+import { notify } from "@/lib/notify"
+import { invalidate } from "@/lib/resource"
+import { navigate, useLeaveGuard } from "@/lib/route"
+import type { AdminCategory } from "@shared/api"
+
+// The product form: add a draft, or change every field of one product.
+
+const API = "/api/admin/products"
+const LIST = "/admin/products"
+
+// The field to put the cursor in when a save is refused.
+const FIELD_ID: Record<keyof Values, string> = {
+  name: "p-name",
+  sku: "p-sku",
+  slug: "p-slug",
+  description: "p-description",
+  categoryId: "p-category",
+  price: "p-price",
+  salePrice: "p-sale",
+  stock: "p-stock",
+  material: "p-material",
+  color: "p-color",
+  size: "p-size",
+  isFeatured: "p-featured",
+  isBestseller: "p-bestseller",
+  seoTitle: "p-seo-title",
+  seoDescription: "p-seo-description",
+}
+
+function focusFirst(errors: Errors) {
+  const first = (Object.keys(FIELD_ID) as (keyof Values)[]).find(
+    (key) => errors[key]
+  )
+  if (first) document.getElementById(FIELD_ID[first])?.focus()
+}
+
+export function ProductForm({
+  product,
+  categories,
+}: {
+  /** The product being edited; null for a new one. */
+  product: AdminProduct | null
+  categories: AdminCategory[]
+}) {
+  const initial = product ? fromProduct(product) : EMPTY
+  const [values, setValues] = useState<Values>(initial)
+  const [reason, setReason] = useState<StockReason>("correction")
+  const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const dirty = !sameValues(values, initial)
+  useLeaveGuard(dirty, "You have unsaved changes. Leave without saving?")
+
+  const errors = check(values)
+  if (product && values.slug === "") errors.slug = "Enter a web address."
+  const set =
+    <K extends keyof Values>(key: K) =>
+    (value: Values[K]) =>
+      setValues((prev) => ({ ...prev, [key]: value }))
+
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    setSubmitted(true)
+    if (Object.keys(errors).length > 0) {
+      focusFirst(errors)
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const body = toBody(values)
+      if (product) {
+        await put<AdminProduct>(`${API}/${product.id}`, {
+          ...body,
+          reason,
+          updatedAt: product.updatedAt,
+        })
+        invalidate(API)
+        notify("Product saved")
+      } else {
+        const made = await post<AdminProduct>(API, body)
+        invalidate(API)
+        notify("Product added as a draft", {
+          description: "Add a description, then publish it from its page.",
+        })
+        // A replace never asks about unsaved changes, and the form is gone
+        // once the route changes, which lets its guard go.
+        navigate(`${LIST}/${made.id}`, { replace: true })
+      }
+    } catch (caught) {
+      setError(errorMessage(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const shown = submitted ? errors : {}
+  const stockChanged =
+    product !== null && parseWhole(values.stock) !== product.stock
+  return (
+    <form onSubmit={save} noValidate className="space-y-4">
+      {product && <StatusPanel product={product} dirty={dirty} />}
+      <BasicsSection
+        values={values}
+        set={set}
+        errors={shown}
+        categories={categoryOptions(categories)}
+      />
+      <PricingSection
+        values={values}
+        set={set}
+        errors={shown}
+        stockChanged={stockChanged}
+        reason={reason}
+        onReason={setReason}
+      />
+      <DetailsSection values={values} set={set} errors={shown} />
+      <SearchSection values={values} set={set} errors={shown} />
+      {error && <FormAlert>{error}</FormAlert>}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={busy}>
+          {busy ? "Saving…" : product ? "Save changes" : "Add product"}
+        </Button>
+        <a
+          href={LIST}
+          onClick={(event) => {
+            event.preventDefault()
+            navigate(LIST)
+          }}
+          className={buttonVariants({ variant: "ghost" })}
+        >
+          {dirty ? "Cancel" : "Back to products"}
+        </a>
+      </div>
+    </form>
+  )
+}

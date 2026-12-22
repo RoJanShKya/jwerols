@@ -168,6 +168,7 @@ function Details({ product }: { product: ProductDetail }) {
   const rows = [
     ["Material", product.material],
     ["Colour", product.color],
+    ["Size", product.size],
     ["Product code", product.sku],
   ].filter((row): row is [string, string] => Boolean(row[1]))
   return (

@@ -32,6 +32,11 @@ const ProductsPage = lazy(() =>
     default: m.ProductsPage,
   }))
 )
+const ProductEditorPage = lazy(() =>
+  import("@/features/admin/product-editor-page").then((m) => ({
+    default: m.ProductEditorPage,
+  }))
+)
 const CategoriesPage = lazy(() =>
   import("@/features/admin/categories-page").then((m) => ({
     default: m.CategoriesPage,
@@ -70,6 +75,10 @@ function page(route: Route) {
       return <AdminsPage />
     case "admin-products":
       return <ProductsPage />
+    case "admin-product-new":
+      return <ProductEditorPage id={null} />
+    case "admin-product":
+      return <ProductEditorPage id={route.id} />
     case "admin-categories":
       return <CategoriesPage />
     case "not-found":
@@ -101,6 +110,8 @@ export default function App() {
     route.name === "admin" ||
     route.name === "admin-admins" ||
     route.name === "admin-products" ||
+    route.name === "admin-product-new" ||
+    route.name === "admin-product" ||
     route.name === "admin-categories"
   ) {
     return (

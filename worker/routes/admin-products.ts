@@ -187,23 +187,38 @@ adminProducts.post("/admin/products/status", async (c) => {
 
   const marks = ids.map(() => "?").join(", ")
   const { results: before } = await db
-    .prepare(`SELECT id, status FROM products WHERE id IN (${marks})`)
+    .prepare(
+      `SELECT id, name, status, TRIM(description) != '' AS hasDescription
+         FROM products WHERE id IN (${marks})`
+    )
     .bind(...ids)
-    .all<{ id: string; status: ProductStatus }>()
-  const moving = before.filter(
+    .all<{
+      id: string
+      name: string
+      status: ProductStatus
+      hasDescription: number
+    }>()
+  const wanted = before.filter(
     (row) =>
       row.status !== body.status &&
       (body.onlyFrom === undefined || row.status === body.onlyFrom)
   )
+
+  // A product goes live only with a description. (The photo check waits for
+  // the photo upload, AD2-3.) The write below checks it again.
+  const publishing = body.status === "active"
+  const blocked = publishing ? wanted.filter((r) => !r.hasDescription) : []
+  const blockedIds = new Set(blocked.map((r) => r.id))
+  const moving = wanted.filter((r) => !blockedIds.has(r.id))
 
   // The write only matches a product that is still in the status we read, so
   // a change made in between is neither overwritten nor recorded twice.
   const statements = moving.flatMap((row) => [
     db
       .prepare(
-        "UPDATE products SET status = ?, updated_at = ? WHERE id = ? AND status = ?"
+        "UPDATE products SET status = ?, updated_at = ? WHERE id = ? AND status = ? AND (? = 0 OR TRIM(description) != '')"
       )
-      .bind(body.status, now, row.id, row.status),
+      .bind(body.status, now, row.id, row.status, publishing ? 1 : 0),
     auditStatement(db, actor, {
       action: `product.${body.status === "active" ? "publish" : body.status === "draft" ? "unpublish" : "archive"}`,
       entity: "product",
@@ -218,5 +233,10 @@ adminProducts.post("/admin/products/status", async (c) => {
   )
   return c.json<BulkStatusResponse>({
     changed: changed.map((row) => ({ id: row.id, from: row.status })),
+    blocked: blocked.map((row) => ({
+      id: row.id,
+      name: row.name,
+      reason: "Add a description first.",
+    })),
   })
 })

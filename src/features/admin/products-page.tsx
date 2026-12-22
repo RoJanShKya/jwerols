@@ -10,7 +10,16 @@ import {
   type AdminCategoriesResponse,
   type ProductStatus,
 } from "@shared/api"
-import { ImageOff, Package, Pencil, Search, SearchX } from "lucide-react"
+import {
+  Download,
+  ImageOff,
+  Package,
+  Pencil,
+  Plus,
+  Search,
+  SearchX,
+  Upload,
+} from "lucide-react"
 
 import { FormSelect } from "@/components/form-select"
 import { ListCard, ListRow, Page } from "@/components/page"
@@ -27,14 +36,16 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { buttonVariants } from "@/components/ui/button-variants"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { BulkEditDialog } from "@/features/admin/bulk-edit-dialog"
+import { ImportDialog } from "@/features/admin/import-dialog"
 import { QuickEditDialog } from "@/features/admin/quick-edit-dialog"
 import { post } from "@/lib/api"
 import { formatNpr } from "@/lib/catalogue"
 import { notify, notifyError } from "@/lib/notify"
-import { navigate, useSearch } from "@/lib/route"
+import { navigate, onLinkClick, useSearch } from "@/lib/route"
 import { invalidate, useLatest, useResource } from "@/lib/resource"
 import { cn } from "@/lib/utils"
 
@@ -380,16 +391,17 @@ function ProductRows({
       {rows.map((product) => (
         <ListRow
           key={product.id}
+          href={`${PATH}/${product.id}`}
           title={product.name}
           leading={
-            <>
+            <span className="relative z-10 flex items-center gap-3">
               <Checkbox
                 checked={selected.has(product.id)}
                 onCheckedChange={(on) => toggle(product.id, Boolean(on))}
                 aria-label={`Select ${product.name}`}
               />
               <Thumb product={product} />
-            </>
+            </span>
           }
           meta={[
             product.sku,
@@ -496,12 +508,30 @@ function useStatusChanges(onDone: () => void) {
   async function move(ids: string[], status: ProductStatus) {
     setWorking(true)
     try {
-      const { changed } = await post<BulkStatusResponse>(`${API}/status`, {
-        ids,
-        status,
-      })
+      const { changed, blocked } = await post<BulkStatusResponse>(
+        `${API}/status`,
+        {
+          ids,
+          status,
+        }
+      )
       invalidate(API)
       onDone()
+      if (blocked.length > 0) {
+        notify(
+          `${blocked.length} ${blocked.length === 1 ? "product" : "products"} not published`,
+          {
+            type: "error",
+            description: `${blocked
+              .map((b) => b.name)
+              .slice(0, 3)
+              .join(
+                ", "
+              )}${blocked.length > 3 ? " and more" : ""}: add a description first.`,
+          }
+        )
+        if (changed.length === 0) return
+      }
       if (changed.length === 0) {
         notify("Nothing to change", {
           type: "info",
@@ -700,9 +730,42 @@ export function ProductsPage() {
   const categories = useResource<AdminCategoriesResponse>(
     "/api/admin/categories"
   ).data
+  const [importing, setImporting] = useState(false)
 
   return (
-    <Page title="Products" count={data?.counts.all}>
+    <Page
+      title="Products"
+      count={data?.counts.all}
+      actions={
+        <>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setImporting(true)}
+          >
+            <Upload aria-hidden="true" />
+            Import
+          </Button>
+          <a
+            href={`${PATH}/new`}
+            onClick={onLinkClick}
+            className={buttonVariants({ size: "sm" })}
+          >
+            <Plus aria-hidden="true" />
+            Add product
+          </a>
+          <a
+            href={`${API}/export`}
+            download
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            <Download aria-hidden="true" />
+            Export
+          </a>
+        </>
+      }
+    >
+      <ImportDialog open={importing} onClose={() => setImporting(false)} />
       <FilterBar
         filters={filters}
         apply={apply}

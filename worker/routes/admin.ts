@@ -15,6 +15,8 @@ import { hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
 import { adminCategories } from "./admin-categories"
 import { adminProductEdits } from "./admin-product-edits"
+import { adminProductEditor } from "./admin-product-editor"
+import { adminProductImport } from "./admin-product-import"
 import { adminProducts } from "./admin-products"
 import { adminUsers } from "./admin-users"
 
@@ -107,4 +109,8 @@ admin.post(
 admin.route("/", adminUsers)
 admin.route("/", adminProducts)
 admin.route("/", adminProductEdits)
+// The import router has the fixed path /products/export, so it goes before the
+// editor, whose /products/:id would otherwise take it.
+admin.route("/", adminProductImport)
+admin.route("/", adminProductEditor)
 admin.route("/", adminCategories)

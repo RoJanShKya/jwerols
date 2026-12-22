@@ -248,7 +248,7 @@ catalogue.get("/products/:slug", async (c) => {
   const product = await db
     .prepare(
       `SELECT p.id, p.slug, p.sku, p.name, p.description, p.price,
-              p.sale_price AS salePrice, p.material, p.color, p.stock,
+              p.sale_price AS salePrice, p.material, p.color, p.size, p.stock,
               p.category_id AS categoryId,
               c.slug AS categorySlug, c.name AS categoryName,
               parent.slug AS parentSlug, parent.name AS parentName,
@@ -269,6 +269,7 @@ catalogue.get("/products/:slug", async (c) => {
       salePrice: number | null
       material: string | null
       color: string | null
+      size: string | null
       stock: number
       categoryId: string
       categorySlug: string
@@ -309,6 +310,7 @@ catalogue.get("/products/:slug", async (c) => {
     price: product.price,
     salePrice: product.salePrice,
     material: product.material,
+    size: product.size,
     color: product.color,
     inStock: product.stock > 0,
     lowStock: product.stock >= 1 && product.stock <= 3 ? product.stock : null,

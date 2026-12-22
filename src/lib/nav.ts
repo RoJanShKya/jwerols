@@ -43,7 +43,7 @@ export const ADMIN_NAV: NavItem[] = [
     label: "Products",
     icon: Package,
     path: "/admin/products",
-    routes: ["admin-products"],
+    routes: ["admin-products", "admin-product-new", "admin-product"],
   },
   {
     id: "categories",

@@ -37,7 +37,8 @@ catalogue.get("/categories", async (c) => {
             (SELECT COUNT(*) FROM products p
               WHERE p.status = 'active'
                 AND (p.category_id = c.id
-                     OR p.category_id IN (SELECT id FROM categories WHERE parent_id = c.id))
+                     OR p.category_id IN (SELECT id FROM categories k
+                                          WHERE k.parent_id = c.id AND k.hidden_at IS NULL))
             ) AS productCount
        FROM categories c
       WHERE ${SHOWN("c")}
@@ -126,7 +127,7 @@ catalogue.get("/products", async (c) => {
       .first<{ id: string }>()
     if (!category) throw new HttpError(404, "That category doesn't exist.")
     scope.push(
-      "(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ?))"
+      "(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ? AND hidden_at IS NULL))"
     )
     scopeParams.push(category.id, category.id)
   }
@@ -250,7 +251,8 @@ catalogue.get("/products/:slug", async (c) => {
               p.sale_price AS salePrice, p.material, p.color, p.stock,
               p.category_id AS categoryId,
               c.slug AS categorySlug, c.name AS categoryName,
-              parent.slug AS parentSlug, parent.name AS parentName
+              parent.slug AS parentSlug, parent.name AS parentName,
+              (c.hidden_at IS NOT NULL OR parent.hidden_at IS NOT NULL) AS categoryHidden
          FROM products p
          JOIN categories c ON c.id = p.category_id
          LEFT JOIN categories parent ON parent.id = c.parent_id
@@ -273,6 +275,7 @@ catalogue.get("/products/:slug", async (c) => {
       categoryName: string
       parentSlug: string | null
       parentName: string | null
+      categoryHidden: number
     }>()
   if (!product) throw new HttpError(404, "That product isn't available.")
 
@@ -288,10 +291,11 @@ catalogue.get("/products/:slug", async (c) => {
         `SELECT ${CARD_FIELDS}
            FROM products p
           WHERE p.status = 'active' AND p.category_id = ? AND p.id != ?
+            AND ? = 0
           ORDER BY p.is_bestseller DESC, p.created_at DESC, p.id
           LIMIT 4`
       )
-      .bind(product.categoryId, product.id),
+      .bind(product.categoryId, product.id, product.categoryHidden),
   ])
 
   type CardRow = Omit<ProductCard, "inStock"> & { inStock: number }
@@ -311,6 +315,7 @@ catalogue.get("/products/:slug", async (c) => {
     category: {
       slug: product.categorySlug,
       name: product.categoryName,
+      hidden: product.categoryHidden === 1,
       parent:
         product.parentSlug && product.parentName
           ? { slug: product.parentSlug, name: product.parentName }

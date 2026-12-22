@@ -148,23 +148,31 @@ adminCategories.post("/admin/categories", async (c) => {
       `The web address "${id}" is already used. Choose another.`
     )
   }
-  const [created] = await db.batch([
-    // Last among its siblings. The parent must still be a root.
-    db
-      .prepare(
-        `INSERT INTO categories (id, slug, name, parent_id, sort_order)
+  const [created] = await db
+    .batch([
+      // Last among its siblings. The parent must still be a root.
+      db
+        .prepare(
+          `INSERT INTO categories (id, slug, name, parent_id, sort_order)
          SELECT ?1, ?1, ?2, ?3,
                 COALESCE((SELECT MAX(sort_order) FROM categories WHERE parent_id IS ?3), 0) + 1
           WHERE ${PARENT_OK("?3", "?1")}`
-      )
-      .bind(id, body.name, body.parentId),
-    auditStatement(db, c.get("user"), {
-      action: "category.create",
-      entity: "category",
-      entityId: id,
-      after: { name: body.name, parentId: body.parentId },
-    }),
-  ])
+        )
+        .bind(id, body.name, body.parentId),
+      auditStatement(db, c.get("user"), {
+        action: "category.create",
+        entity: "category",
+        entityId: id,
+        after: { name: body.name, parentId: body.parentId },
+      }),
+    ])
+    .catch((err: unknown) => {
+      // Two admins creating the same name or address at once.
+      if (String(err).includes("UNIQUE")) {
+        throw new HttpError(409, "That name or web address was just taken.")
+      }
+      throw err
+    })
   if (!created || created.meta.changes === 0) {
     throw new HttpError(409, BAD_PARENT)
   }
@@ -226,6 +234,14 @@ adminCategories.patch("/admin/categories/:id", async (c) => {
     parentId: nextParent,
     hidden: hiddenAt !== null,
   }
+  // Nothing differs: no write and no audit row.
+  if (
+    before.name === after.name &&
+    before.parentId === after.parentId &&
+    before.hidden === after.hidden
+  ) {
+    return listAll(c)
+  }
   const [update] = await db.batch([
     db
       .prepare(
@@ -235,11 +251,20 @@ adminCategories.patch("/admin/categories/:id", async (c) => {
                 sort_order = CASE WHEN parent_id IS ?3 THEN sort_order
                   ELSE COALESCE((SELECT MAX(sort_order) FROM categories WHERE parent_id IS ?3), 0) + 1 END
           WHERE id = ?1
+            AND name = ?5 AND parent_id IS ?6 AND hidden_at IS ?7
             AND ${PARENT_OK("?3", "?1")}
             AND (parent_id IS ?3 OR ?3 IS NULL
                  OR NOT EXISTS (SELECT 1 FROM categories k WHERE k.parent_id = ?1))`
       )
-      .bind(current.id, nextName, nextParent, hiddenAt),
+      .bind(
+        current.id,
+        nextName,
+        nextParent,
+        hiddenAt,
+        current.name,
+        current.parentId,
+        current.hiddenAt
+      ),
     auditStatement(db, c.get("user"), {
       action: "category.update",
       entity: "category",

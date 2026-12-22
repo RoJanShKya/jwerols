@@ -14,6 +14,7 @@ import { HttpError, parseBody } from "../http"
 import { hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
 import { adminCategories } from "./admin-categories"
+import { adminProductEdits } from "./admin-product-edits"
 import { adminProducts } from "./admin-products"
 import { adminUsers } from "./admin-users"
 
@@ -105,4 +106,5 @@ admin.post(
 // Every admin router is mounted here, after the guard, so it is covered.
 admin.route("/", adminUsers)
 admin.route("/", adminProducts)
+admin.route("/", adminProductEdits)
 admin.route("/", adminCategories)

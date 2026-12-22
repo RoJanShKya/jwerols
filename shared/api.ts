@@ -119,6 +119,9 @@ export type ProductDetail = {
   category: {
     slug: string
     name: string
+    // True when the category (or its parent) is hidden from the shop: the
+    // page then has no link to it and no "more in" row.
+    hidden: boolean
     parent: { slug: string; name: string } | null
   }
   images: { id: string; url: string; alt: string }[]
@@ -299,7 +302,12 @@ export type AdminProductListResponse = {
 // moved and from where, so one Undo can put each back. Products that were
 // already in that status are left out.
 export const BULK_MAX = 50
-export type BulkStatusRequest = { ids: string[]; status: ProductStatus }
+export type BulkStatusRequest = {
+  ids: string[]
+  status: ProductStatus
+  // Only move products currently in this status (used by Undo).
+  onlyFrom?: ProductStatus
+}
 export type BulkStatusResponse = {
   changed: { id: string; from: ProductStatus }[]
 }
@@ -343,3 +351,94 @@ export type ReorderCategoriesRequest = {
   parentId: string | null
   ids: string[]
 }
+
+// ---- Admin price and stock edits (AD2-4) ----
+
+export const STOCK_REASONS = [
+  "received",
+  "sold",
+  "damaged",
+  "returned",
+  "correction",
+] as const
+export type StockReason = (typeof STOCK_REASONS)[number]
+export const MAX_STOCK = 1_000_000
+
+// How a bulk edit changes one number. Prices are whole NPR.
+export type PriceOp =
+  | { mode: "set"; value: number }
+  | { mode: "add"; value: number } // negative takes away
+  | { mode: "percent"; value: number } // +10 raises by 10%, -10 lowers
+export type SalePriceOp =
+  | { mode: "set"; value: number }
+  | { mode: "percentOff"; value: number } // of the (new) price
+  | { mode: "clear" }
+export type StockOp =
+  { mode: "set"; value: number } | { mode: "add"; value: number }
+
+// POST /api/admin/products/bulk-edit/preview and /bulk-edit: the same body.
+// At least one of price, salePrice, stock. `reason` applies to the stock
+// change (default "correction").
+export type BulkEditRequest = {
+  ids: string[]
+  price?: PriceOp
+  salePrice?: SalePriceOp
+  stock?: StockOp
+  reason?: StockReason
+}
+
+export type Money = {
+  price: number
+  salePrice: number | null
+  stock: number
+}
+export type BulkEditItem = {
+  id: string
+  name: string
+  sku: string
+  before: Money
+  after: Money
+  // Why this product can't be changed; empty when it can.
+  problems: string[]
+}
+// The preview changes nothing. `changing` products would change, `blocked`
+// have a problem, `unchanged` already have those values.
+export type BulkEditPreview = {
+  items: BulkEditItem[]
+  changing: number
+  blocked: number
+  unchanged: number
+}
+
+// What was saved. `updatedAt` is the product's new revision: Undo only works
+// while the product is still at it.
+export type AppliedEdit = {
+  id: string
+  name: string
+  before: Money
+  after: Money
+  updatedAt: string
+}
+export type BulkEditApplied = {
+  applied: AppliedEdit[]
+  skipped: { id: string; name: string; reason: string }[]
+  unchanged: number
+}
+
+// PATCH /api/admin/products/:id: one product from the list. Only the fields
+// sent change (salePrice null removes the sale). `updatedAt` is the revision
+// the page read: if someone changed the product since, the answer is 409.
+export type QuickEditRequest = {
+  price?: number
+  salePrice?: number | null
+  stock?: number
+  reason?: StockReason
+  updatedAt: string
+}
+
+// POST /api/admin/products/restore: Undo. Each item goes back to `to` if the
+// product is still at `updatedAt`; otherwise it is skipped.
+export type RestoreRequest = {
+  items: ({ id: string; updatedAt: string } & Money)[]
+}
+export type RestoreResponse = { restored: number; skipped: number }

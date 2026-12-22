@@ -252,6 +252,21 @@ describe("POST /api/admin/products/status", () => {
     expect(rows[0]!.actor_id).not.toBe("system")
   })
 
+  it("an Undo leaves alone a product that has moved on since", async () => {
+    // p3 is active now. An Undo that expects it in draft must not touch it.
+    const res = await post({
+      ids: ["p3"],
+      status: "archived",
+      onlyFrom: "draft",
+    })
+    expect(res.status).toBe(200)
+    expect(res.body.changed).toEqual([])
+    const row = await env.DB.prepare(
+      "SELECT status FROM products WHERE id = 'p3'"
+    ).first<{ status: string }>()
+    expect(row?.status).toBe("active")
+  })
+
   it("can be undone with the answer it gave", async () => {
     const back = await post({ ids: ["p3"], status: "draft" })
     expect(back.body.changed).toEqual([{ id: "p3", from: "active" }])

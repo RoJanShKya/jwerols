@@ -10,7 +10,7 @@ import {
   type AdminCategoriesResponse,
   type ProductStatus,
 } from "@shared/api"
-import { ImageOff, Package, Search, SearchX } from "lucide-react"
+import { ImageOff, Package, Pencil, Search, SearchX } from "lucide-react"
 
 import { FormSelect } from "@/components/form-select"
 import { ListCard, ListRow, Page } from "@/components/page"
@@ -29,6 +29,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
+import { BulkEditDialog } from "@/features/admin/bulk-edit-dialog"
+import { QuickEditDialog } from "@/features/admin/quick-edit-dialog"
 import { post } from "@/lib/api"
 import { formatNpr } from "@/lib/catalogue"
 import { notify, notifyError } from "@/lib/notify"
@@ -78,8 +80,9 @@ function parse(search: string): Filters {
   const missing = p.get("missing")
   const sort = p.get("sort")
   const page = Number(p.get("page"))
+  const q = (p.get("q") ?? "").slice(0, 80)
   return {
-    q: (p.get("q") ?? "").slice(0, 80),
+    q,
     status: PRODUCT_STATUSES.find((s) => s === status) ?? null,
     category: /^[a-z0-9-]{1,60}$/.test(p.get("category") ?? "")
       ? (p.get("category") ?? "")
@@ -89,7 +92,10 @@ function parse(search: string): Filters {
       missing && missing in MISSING_LABELS
         ? (missing as Filters["missing"])
         : "",
-    sort: ADMIN_PRODUCT_SORTS.find((s) => s === sort) ?? "",
+    sort:
+      ADMIN_PRODUCT_SORTS.find(
+        (s) => s === sort && (s !== "updated" || q.length > 0)
+      ) ?? "",
     page: Number.isInteger(page) && page > 1 ? page : 1,
   }
 }
@@ -233,7 +239,7 @@ function FilterBar({
             apply({ missing: e.target.value as Filters["missing"] })
           }
         >
-          <option value="">Nothing missing</option>
+          <option value="">Any</option>
           {Object.entries(MISSING_LABELS).map(([value, label]) => (
             <option key={value} value={value}>
               {label}
@@ -271,6 +277,7 @@ function SelectionBar({
   working,
   onMove,
   onArchive,
+  onEdit,
 }: {
   rows: AdminProductRow[]
   total: number
@@ -280,6 +287,7 @@ function SelectionBar({
   working: boolean
   onMove: (status: ProductStatus) => void
   onArchive: () => void
+  onEdit: () => void
 }) {
   const count = selected.size
   const allOnPage = rows.length > 0 && rows.every((p) => selected.has(p.id))
@@ -311,6 +319,14 @@ function SelectionBar({
       </label>
       {count > 0 && (
         <div className="ml-auto flex flex-wrap items-center gap-1.5">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={disabled}
+            onClick={onEdit}
+          >
+            Edit prices and stock
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -352,10 +368,12 @@ function ProductRows({
   rows,
   selected,
   toggle,
+  onEdit,
 }: {
   rows: AdminProductRow[]
   selected: Set<string>
   toggle: (id: string, on: boolean) => void
+  onEdit: (product: AdminProductRow) => void
 }) {
   return (
     <ListCard label="Products">
@@ -387,6 +405,16 @@ function ProductRows({
             <Badge variant={BADGE[product.status]}>
               {STATUS_LABELS[product.status]}
             </Badge>
+          }
+          actions={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={`Edit price and stock of ${product.name}`}
+              onClick={() => onEdit(product)}
+            >
+              <Pencil aria-hidden="true" />
+            </Button>
           }
         />
       ))}
@@ -437,18 +465,28 @@ function Pager({
 function useStatusChanges(onDone: () => void) {
   const [working, setWorking] = useState(false)
 
-  async function putBack(changed: BulkStatusResponse["changed"]) {
+  async function putBack(
+    changed: BulkStatusResponse["changed"],
+    movedTo: ProductStatus
+  ) {
     try {
       // The groups hold different products, so they can go back together.
-      await Promise.all(
+      // Each group goes back only if it is still where this change put it.
+      const results = await Promise.allSettled(
         PRODUCT_STATUSES.map((status) => {
           const ids = changed.filter((c) => c.from === status).map((c) => c.id)
           return ids.length
-            ? post<BulkStatusResponse>(`${API}/status`, { ids, status })
+            ? post<BulkStatusResponse>(`${API}/status`, {
+                ids,
+                status,
+                onlyFrom: movedTo,
+              })
             : null
         })
       )
       invalidate(API)
+      const failed = results.find((r) => r.status === "rejected")
+      if (failed) throw failed.reason
       notify("Change undone")
     } catch (error) {
       notifyError("Couldn't undo that", error)
@@ -479,7 +517,12 @@ function useStatusChanges(onDone: () => void) {
             : "archived"
       notify(
         `${changed.length} ${changed.length === 1 ? "product" : "products"} ${verb}`,
-        { action: { label: "Undo", onClick: () => void putBack(changed) } }
+        {
+          action: {
+            label: "Undo",
+            onClick: () => void putBack(changed, status),
+          },
+        }
       )
     } catch (error) {
       notifyError("Couldn't change those products", error)
@@ -541,6 +584,8 @@ function ProductResults({
 }) {
   const { selected, setSelected, toggle } = useSelection(toQuery(filters))
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [quick, setQuick] = useState<AdminProductRow | null>(null)
+  const [bulk, setBulk] = useState<string[] | null>(null)
   const { move, working } = useStatusChanges(() => setSelected(new Set()))
   const chosen = [...selected]
 
@@ -589,8 +634,22 @@ function ProductResults({
         working={working}
         onMove={(status) => void move(chosen, status)}
         onArchive={() => setConfirmArchive(true)}
+        onEdit={() => setBulk(chosen)}
       />
-      <ProductRows rows={data.products} selected={selected} toggle={toggle} />
+      <ProductRows
+        rows={data.products}
+        selected={selected}
+        toggle={toggle}
+        onEdit={setQuick}
+      />
+      <QuickEditDialog product={quick} onClose={() => setQuick(null)} />
+      <BulkEditDialog
+        ids={bulk}
+        onClose={(saved) => {
+          setBulk(null)
+          if (saved) setSelected(new Set())
+        }}
+      />
       <Pager
         page={data.page}
         pages={Math.max(1, Math.ceil(data.total / data.pageSize))}
@@ -600,7 +659,8 @@ function ProductResults({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>
-              Archive {chosen.length} products
+              Archive {chosen.length}{" "}
+              {chosen.length === 1 ? "product" : "products"}
             </AlertDialogTitle>
             <AlertDialogDescription>
               Archived products leave the shop but keep their orders. You can
@@ -610,7 +670,6 @@ function ProductResults({
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
             <AlertDialogAction
-              variant="destructive"
               onClick={() => {
                 setConfirmArchive(false)
                 void move(chosen, "archived")

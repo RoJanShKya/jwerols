@@ -58,6 +58,11 @@ export function parseTerms(text: string): string[] {
 
 // The joins the search below reads (category and its parent, by name).
 export const SEARCH_JOINS = `LEFT JOIN categories pcat ON pcat.id = p.category_id
+    AND pcat.hidden_at IS NULL
+  LEFT JOIN categories ppar ON ppar.id = pcat.parent_id AND ppar.hidden_at IS NULL`
+
+// The admin's search also matches the names of hidden categories.
+export const ADMIN_SEARCH_JOINS = `LEFT JOIN categories pcat ON pcat.id = p.category_id
   LEFT JOIN categories ppar ON ppar.id = pcat.parent_id`
 
 export type Search = {

@@ -16,7 +16,7 @@ import {
 import { auditStatement } from "../audit"
 import type { UserEnv } from "../auth"
 import { parseBody, parseQuery } from "../http"
-import { SEARCH_JOINS, buildSearch, parseTerms } from "../search"
+import { ADMIN_SEARCH_JOINS, buildSearch, parseTerms } from "../search"
 
 // The admin's view of the catalogue: every status, and the fields the shop
 // never shows (SKU, stock, drafts). Mounted under /api/admin, so the admin
@@ -103,7 +103,7 @@ adminProducts.get("/admin/products", async (c) => {
     where.push(`(${search.where})`)
     params.push(...search.whereParams)
   }
-  const from = search ? `products p ${SEARCH_JOINS}` : "products p"
+  const from = search ? `products p ${ADMIN_SEARCH_JOINS}` : "products p"
   const order =
     q.sort === undefined && search
       ? {
@@ -173,6 +173,8 @@ const bulkSchema = z.object({
     .min(1, "Choose at least one product.")
     .max(BULK_MAX, `Choose up to ${BULK_MAX} products at a time.`),
   status: z.enum(PRODUCT_STATUSES),
+  // Undo only moves products still in the status the first change gave them.
+  onlyFrom: z.enum(PRODUCT_STATUSES).optional(),
 })
 
 // POST /api/admin/products/status
@@ -188,7 +190,11 @@ adminProducts.post("/admin/products/status", async (c) => {
     .prepare(`SELECT id, status FROM products WHERE id IN (${marks})`)
     .bind(...ids)
     .all<{ id: string; status: ProductStatus }>()
-  const moving = before.filter((row) => row.status !== body.status)
+  const moving = before.filter(
+    (row) =>
+      row.status !== body.status &&
+      (body.onlyFrom === undefined || row.status === body.onlyFrom)
+  )
 
   // The write only matches a product that is still in the status we read, so
   // a change made in between is neither overwritten nor recorded twice.

@@ -136,7 +136,7 @@ function FormHeader({ editing }: { editing: boolean }) {
       <DialogDescription>
         {editing
           ? "Rename it or move it to another main category. Its web address stays the same."
-          : "Shoppers see it in the menu as soon as it has products."}
+          : "It shows in the shop menu once it holds products and is not hidden."}
       </DialogDescription>
     </DialogHeader>
   )
@@ -276,7 +276,7 @@ function CategoryForm({
           value={address}
           onChange={setAddress}
           error={addressError}
-          hint={`/shop/${address || "…"} . It can't be changed later.`}
+          hint={`/shop/${address || "…"}. It can't be changed later.`}
         />
       )}
       <ParentSelect
@@ -324,8 +324,11 @@ function RowActions({
         variant="ghost"
         size="icon"
         aria-label={`Move ${category.name} up`}
-        disabled={disabled || first}
-        onClick={() => onMove(-1)}
+        aria-disabled={disabled || first}
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        onClick={() => {
+          if (!disabled && !first) onMove(-1)
+        }}
       >
         <ArrowUp aria-hidden="true" />
       </Button>
@@ -333,8 +336,11 @@ function RowActions({
         variant="ghost"
         size="icon"
         aria-label={`Move ${category.name} down`}
-        disabled={disabled || last}
-        onClick={() => onMove(1)}
+        aria-disabled={disabled || last}
+        className="aria-disabled:pointer-events-none aria-disabled:opacity-50"
+        onClick={() => {
+          if (!disabled && !last) onMove(1)
+        }}
       >
         <ArrowDown aria-hidden="true" />
       </Button>
@@ -472,6 +478,9 @@ export function CategoriesPage() {
               const siblings = categories.filter(
                 (c) => c.parentId === category.parentId
               )
+              const parentHidden =
+                categories.find((c) => c.id === category.parentId)?.hidden ===
+                true
               return (
                 <ListRow
                   key={category.id}
@@ -487,6 +496,8 @@ export function CategoriesPage() {
                   trailing={
                     category.hidden ? (
                       <Badge variant="secondary">Hidden</Badge>
+                    ) : parentHidden ? (
+                      <Badge variant="secondary">Hidden by parent</Badge>
                     ) : null
                   }
                   actions={

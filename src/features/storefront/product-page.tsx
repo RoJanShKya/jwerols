@@ -186,10 +186,15 @@ function Crumbs({ product }: { product: ProductDetail }) {
   const { category } = product
   const trail = [
     { name: "Shop", href: shopPath(null) },
-    ...(category.parent
-      ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
-      : []),
-    { name: category.name, href: shopPath(category.slug) },
+    // A hidden category has no page to link to.
+    ...(category.hidden
+      ? []
+      : [
+          ...(category.parent
+            ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
+            : []),
+          { name: category.name, href: shopPath(category.slug) },
+        ]),
   ]
   return (
     <Breadcrumb>

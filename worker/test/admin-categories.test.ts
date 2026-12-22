@@ -4,6 +4,8 @@ import type {
   AdminCategoriesResponse,
   AuthResponse,
   CategoriesResponse,
+  ProductDetail,
+  ProductListResponse,
 } from "../../shared/api"
 import { api, cookieFrom, send, startTestEnv } from "./harness"
 
@@ -278,5 +280,82 @@ describe("removing", () => {
         ?.productCount
     ).toBe(1)
     expect((await del("nope")).status).toBe(404)
+  })
+})
+
+describe("hidden children do not leak", () => {
+  const add = (slug: string, category: string, name: string) =>
+    env.DB.prepare(
+      `INSERT OR IGNORE INTO products (id, slug, sku, name, category_id, price,
+         stock, status, created_at, updated_at)
+       VALUES (?1, ?1, ?1, ?2, ?3, 1000, 5, 'active', '2026-01-01T00:00:00Z',
+         '2026-01-01T00:00:00Z')`
+    )
+      .bind(slug, name, category)
+      .run()
+
+  it("keeps a hidden child's products out of its parent's list, count, search and detail page", async () => {
+    await add("leak-visible", "earrings", "Visible Zirconia Stud")
+    await add("leak-hidden", "rings", "Secret Zirconia Band")
+    await patch("rings", { hidden: true })
+    try {
+      const list = await api<ProductListResponse>(
+        env,
+        "/products?category=jewellery"
+      )
+      const slugs = list.body.products.map((p) => p.slug)
+      expect(slugs).toContain("leak-visible")
+      expect(slugs).not.toContain("leak-hidden")
+
+      const tree = await api<CategoriesResponse>(env, "/categories")
+      const jewellery = tree.body.categories.find((c) => c.slug === "jewellery")
+      expect(jewellery?.productCount).toBe(list.body.total)
+
+      // A hidden category's name is not searchable by shoppers...
+      const found = await api<ProductListResponse>(env, "/products?q=rings")
+      expect(found.body.products.map((p) => p.slug)).not.toContain(
+        "leak-hidden"
+      )
+      // ...but the admin can still find the product through it.
+      const adminFound = await api<{ products: { slug: string }[] }>(
+        env,
+        "/admin/products?q=rings",
+        { cookie: admin }
+      )
+      expect(adminFound.body.products.map((p) => p.slug)).toContain(
+        "leak-hidden"
+      )
+
+      const detail = await api<ProductDetail>(env, "/products/leak-hidden")
+      expect(detail.body.category.hidden).toBe(true)
+      expect(detail.body.related).toEqual([])
+      const open = await api<ProductDetail>(env, "/products/leak-visible")
+      expect(open.body.category.hidden).toBe(false)
+    } finally {
+      await patch("rings", { hidden: false })
+    }
+  })
+})
+
+describe("category writes stay honest", () => {
+  const auditCount = async () =>
+    (
+      await env.DB.prepare(
+        "SELECT COUNT(*) AS n FROM audit_log WHERE entity_id = 'bangles'"
+      ).first<{ n: number }>()
+    )?.n ?? 0
+
+  it("writes no audit row when nothing changes", async () => {
+    const before = await auditCount()
+    expect((await patch("bangles", { hidden: false })).status).toBe(200)
+    expect(await auditCount()).toBe(before)
+  })
+
+  it("refuses a create that lost a race on the same address", async () => {
+    const [a, b] = await Promise.all([
+      post({ name: "Race one", slug: "race-x", parentId: null }),
+      post({ name: "Race two", slug: "race-x", parentId: null }),
+    ])
+    expect([a.status, b.status].sort()).toEqual([201, 409])
   })
 })

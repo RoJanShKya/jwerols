@@ -47,12 +47,12 @@ function HomeLink({
       href={href}
       onClick={onLinkClick}
       className={cn(
-        "flex items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-w-0 items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className
       )}
     >
-      <img src="/favicon.svg" alt="" className="size-5" />
-      <span>{label}</span>
+      <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
+      <span className="truncate">{label}</span>
     </a>
   )
 }
@@ -245,7 +245,7 @@ export function AppShell({
           <div className="flex h-13 items-center gap-2 px-4 sm:px-5">
             <MobileNav items={nav} label={label} />
             <HomeLink className="lg:hidden" label={label} href={home} />
-            <div className="ml-auto flex items-center gap-1.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               {actions}
               <ThemeMenu />
             </div>

@@ -22,6 +22,11 @@ import {
   SearchSection,
 } from "@/features/admin/product-form-sections"
 import { ProductPhotos } from "@/features/admin/product-photos"
+import {
+  NewProductPhotos,
+  uploadDraftPhotos,
+  type DraftPhoto,
+} from "@/features/admin/product-photos-new"
 import { StatusPanel } from "@/features/admin/product-status-panel"
 import { errorMessage, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
@@ -74,8 +79,11 @@ export function ProductForm({
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Photos picked for a new product; they are sent once it is added.
+  const [drafts, setDrafts] = useState<DraftPhoto[]>([])
+  const [progress, setProgress] = useState<string | null>(null)
 
-  const dirty = !sameValues(values, initial)
+  const dirty = !sameValues(values, initial) || drafts.length > 0
   useLeaveGuard(dirty, "You have unsaved changes. Leave without saving?")
 
   const errors = check(values)
@@ -107,9 +115,28 @@ export function ProductForm({
       } else {
         const made = await post<AdminProduct>(API, body)
         invalidate(API)
-        notify("Product added as a draft", {
-          description: "Add a description, then publish it from its page.",
-        })
+        const sent = await uploadDraftPhotos(
+          made.id,
+          values.name,
+          drafts,
+          (done) =>
+            setProgress(`Adding photo ${done + 1} of ${drafts.length}…`)
+        )
+        if (drafts.length > 0) {
+          invalidate(API)
+          invalidate(`${API}/${made.id}`)
+          invalidate(`${API}/${made.id}/images`)
+        }
+        if (sent.problem) {
+          notify("Product added, but some photos did not upload", {
+            type: "error",
+            description: `${sent.done} of ${drafts.length} photos were added. ${sent.problem} Add the rest here.`,
+          })
+        } else {
+          notify("Product added as a draft", {
+            description: "Add a description, then publish it from its page.",
+          })
+        }
         // A replace never asks about unsaved changes, and the form is gone
         // once the route changes, which lets its guard go.
         navigate(`${LIST}/${made.id}`, { replace: true })
@@ -118,6 +145,7 @@ export function ProductForm({
       setError(errorMessage(caught))
     } finally {
       setBusy(false)
+      setProgress(null)
     }
   }
 
@@ -132,9 +160,11 @@ export function ProductForm({
       {product ? (
         <ProductPhotos productId={product.id} productName={product.name} />
       ) : (
-        <p className="rounded-xl border bg-card p-4 text-sm text-muted-foreground sm:p-5">
-          Add the product first, then add its photos.
-        </p>
+        <NewProductPhotos
+          photos={drafts}
+          onChange={setDrafts}
+          disabled={busy}
+        />
       )}
       <form onSubmit={save} noValidate className="space-y-4">
         <BasicsSection
@@ -153,6 +183,11 @@ export function ProductForm({
         />
         <DetailsSection values={values} set={set} errors={shown} />
         <SearchSection values={values} set={set} errors={shown} />
+        {progress && (
+          <p role="status" className="text-sm text-muted-foreground">
+            {progress}
+          </p>
+        )}
         {error && <FormAlert>{error}</FormAlert>}
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" disabled={busy}>

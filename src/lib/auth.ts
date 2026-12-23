@@ -1,13 +1,31 @@
-import { GOOGLE_ERRORS, type AuthResponse, type MeResponse } from "@shared/api"
+import {
+  GOOGLE_ERRORS,
+  type AuthResponse,
+  type AuthUser,
+  type MeResponse,
+} from "@shared/api"
 
 import { post } from "@/lib/api"
-import { setResource, useResource } from "@/lib/resource"
+import {
+  invalidate,
+  resetResources,
+  setResource,
+  updateResource,
+  useResource,
+} from "@/lib/resource"
 
 // Who is signed in. The answer comes from GET /api/auth/me (the cookie is
 // HttpOnly, so the page can't read it itself) and is shared by every part of
 // the page that asks.
 
 const ME = "/api/auth/me"
+
+// Every change of who is signed in starts from an empty cache, so nothing
+// one person loaded (the admin list, say) shows for the next.
+function setMe(user: AuthUser | null) {
+  resetResources()
+  setResource<MeResponse>(ME, { user })
+}
 
 export function useAuth() {
   const me = useResource<MeResponse>(ME)
@@ -24,9 +42,14 @@ export async function signIn(email: string, password: string) {
     email,
     password,
   })
-  setResource<MeResponse>(ME, { user })
+  setMe(user)
   // True when this login also connected a Google account that was waiting.
   return googleLinked === true
+}
+
+// Shows the page as signed in as this person (after a demo sign-in).
+export function applySignedIn(user: AuthUser) {
+  setMe(user)
 }
 
 export async function signUp(name: string, email: string, password: string) {
@@ -35,18 +58,34 @@ export async function signUp(name: string, email: string, password: string) {
     email,
     password,
   })
-  setResource<MeResponse>(ME, { user })
+  setMe(user)
+}
+
+// After the person changes their name, so the menu and every page show it.
+export function renameUser(name: string) {
+  updateResource<MeResponse>(ME, (me) => ({
+    user: me.user ? { ...me.user, name } : null,
+  }))
 }
 
 export async function signOut() {
   await post("/api/auth/logout")
-  setResource<MeResponse>(ME, { user: null })
+  setMe(null)
 }
 
 // Where to go after signing in: the page the person came from, but only a
 // path on this site (never another address).
 export function safeNext(search: string) {
   return sanitizeNext(new URLSearchParams(search).get("next"))
+}
+
+/** Where someone goes after signing in. An admin goes to the dashboard
+ *  unless they were already heading to an admin page: the shop page a
+ *  customer left (the "Log in" link remembers it) is not where an admin
+ *  signing in wants to be. Everyone else goes to `next`. */
+export function landingFor(user: AuthUser, next: string) {
+  if (user.role !== "admin") return next
+  return /^\/admin(?:[/?#]|$)/.test(next) ? next : "/admin"
 }
 
 // A same-site path, or "/" for anything else.
@@ -79,6 +118,7 @@ const GOOGLE_MESSAGES: Record<(typeof GOOGLE_ERRORS)[number], string> = {
   busy: "Too many attempts. Wait a few minutes and try again.",
   unavailable:
     "Google sign-in isn't available right now. Use your email and password.",
+  disabled: "This account is turned off. Ask an admin to turn it back on.",
 }
 
 export function googleErrorMessage(search: string) {
@@ -93,4 +133,15 @@ export function withoutGoogleError(search: string) {
   params.delete("google")
   const rest = params.toString()
   return rest ? `?${rest}` : ""
+}
+
+// The session ended on the server (it timed out, or an admin turned the
+// account off): show the page as signed out.
+export function sessionEnded() {
+  setMe(null)
+}
+
+// Ask the server who is signed in again (after the password changed).
+export function refreshMe() {
+  invalidate(ME)
 }

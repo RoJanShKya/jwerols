@@ -60,6 +60,19 @@ export const SECTION_LINKS = [
   { id: "about", label: "About" },
 ] as const
 
+// Starting points in the search box before anything is typed. Picked from the
+// shop's brief, not counted from searches (there are no search statistics
+// yet): swap in real numbers once the shop has them.
+export const POPULAR_SEARCHES = [
+  "Rings",
+  "Earrings",
+  "Necklaces",
+  "Bracelets",
+  "Anklets",
+  "Silver",
+  "Gold",
+] as const
+
 // The tiles on the home page; each links to /shop/<slug>.
 export const CATEGORIES = [
   { name: "Earrings", slug: "earrings" },

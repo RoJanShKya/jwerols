@@ -10,6 +10,7 @@ import {
 import { FormAlert, FormField } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { AUTH_LIMITS } from "@shared/api"
+import { DemoSignIn } from "@/features/auth/demo-sign-in"
 import { GoogleSignIn } from "@/features/auth/google-sign-in"
 import { PROMISES } from "@/features/storefront/data"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
@@ -17,6 +18,7 @@ import { ApiRequestError, errorMessage } from "@/lib/api"
 import { APP_NAME } from "@/lib/app"
 import {
   googleErrorMessage,
+  landingFor,
   safeNext,
   signIn,
   signUp,
@@ -154,7 +156,7 @@ function AuthFrame({
 function useLeaveWhenSignedIn(next: string) {
   const { user } = useAuth()
   useEffect(() => {
-    if (user) navigate(next, { replace: true })
+    if (user) navigate(landingFor(user, next), { replace: true })
   }, [user, next])
   return user !== null
 }
@@ -269,6 +271,7 @@ export function LoginPage() {
           {pending ? "Logging in…" : "Log in"}
         </Button>
       </form>
+      <DemoSignIn next={next} />
     </AuthFrame>
   )
 }

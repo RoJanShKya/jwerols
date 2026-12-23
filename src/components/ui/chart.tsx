@@ -1,5 +1,6 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
+// react-doctor-disable-next-line react-doctor/prefer-dynamic-import -- no page imports this yet; AD5-2 loads it lazily with the dashboard charts
 import * as RechartsPrimitive from "recharts"
 import type { TooltipValueType } from "recharts"
 

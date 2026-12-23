@@ -147,7 +147,8 @@ export function ListRow({
   leading,
   className,
 }: {
-  href: string
+  // Omit for a row that isn't a link (it then has its own buttons).
+  href?: string
   title: ReactNode
   meta?: ReactNode[]
   // Status, a chip or a quiet hint, read after the title.
@@ -170,18 +171,27 @@ export function ListRow({
       <div className={cn("min-w-0", leading && "flex items-center gap-3")}>
         {leading}
         <div className="min-w-0 flex-1">
-          <a
-            href={href}
-            onClick={onLinkClick}
-            className="block text-sm font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
-          >
+          {href ? (
+            <a
+              href={href}
+              onClick={onLinkClick}
+              className="block text-sm font-medium outline-none after:absolute after:inset-0 after:content-[''] focus-visible:after:ring-3 focus-visible:after:ring-ring/50 focus-visible:after:ring-inset"
+            >
+              <span
+                title={typeof title === "string" ? title : undefined}
+                className="block truncate max-sm:line-clamp-2 max-sm:whitespace-normal"
+              >
+                {title}
+              </span>
+            </a>
+          ) : (
             <span
               title={typeof title === "string" ? title : undefined}
-              className="block truncate max-sm:line-clamp-2 max-sm:whitespace-normal"
+              className="block truncate text-sm font-medium max-sm:line-clamp-2 max-sm:whitespace-normal"
             >
               {title}
             </span>
-          </a>
+          )}
           {meta && <MetaLine parts={meta} className="mt-0.5" />}
         </div>
       </div>

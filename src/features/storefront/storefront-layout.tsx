@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react"
-import { LogOut, ShoppingBag, User } from "lucide-react"
+import { Heart, LogOut, ShoppingBag, User, UserRound } from "lucide-react"
 
 import { ThemeMenu } from "@/components/app-shell"
 import { LiveRegion } from "@/components/live-region"
@@ -27,6 +27,8 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet"
+import { CartPanel, RemovedNotice } from "@/features/storefront/cart-panel"
+import { CartSuggestions } from "@/features/storefront/cart-suggestions"
 import { SHOP_FACTS, SECTION_LINKS } from "@/features/storefront/data"
 import {
   SLIDE_ITEM,
@@ -36,10 +38,17 @@ import {
 import { SearchButton } from "@/features/storefront/search-button"
 import { APP_NAME } from "@/lib/app"
 import { signOut, useAuth } from "@/lib/auth"
+import { closeCart, openCart, useCart, useCartOpenAt } from "@/lib/cart"
 import { useHashScroll } from "@/lib/hash-scroll"
 import { FADE } from "@/lib/motion"
 import { notify, notifyError } from "@/lib/notify"
-import { onLinkClick, usePath, useRoute, useSearch } from "@/lib/route"
+import {
+  navigate,
+  onLinkClick,
+  usePath,
+  useRoute,
+  useSearch,
+} from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
 
@@ -211,17 +220,32 @@ function MobileMenu() {
   )
 }
 function CartSheet() {
+  // Open for one path only, so going to another page closes it.
+  const path = usePath()
+  const openAt = useCartOpenAt()
+  const { count, lines } = useCart()
   return (
-    <Sheet>
+    <Sheet
+      open={openAt === path}
+      onOpenChange={(next) => (next ? openCart(path) : closeCart())}
+    >
       <SheetTrigger
         render={
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Cart, 0 items"
-            className={cn("size-11 md:size-9", SLIDE_ITEM)}
+            aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+            className={cn("relative size-11 md:size-9", SLIDE_ITEM)}
           >
             <ShoppingBag aria-hidden="true" />
+            {count > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.6875rem] leading-none font-medium text-primary-foreground tabular-nums md:top-0 md:right-0"
+              >
+                {count > 99 ? "99+" : count}
+              </span>
+            )}
           </Button>
         }
       />
@@ -229,15 +253,11 @@ function CartSheet() {
         <SheetHeader>
           <SheetTitle>Your cart</SheetTitle>
           <SheetDescription className="sr-only">
-            The items you are about to order.
+            The items you have added.
           </SheetDescription>
         </SheetHeader>
-        <div className="px-4 py-8 text-center">
-          <p className="text-sm font-medium">Your cart is empty</p>
-          <p className="mt-1 text-meta text-muted-foreground">
-            {SHOP_FACTS.delivery}
-          </p>
-        </div>
+        <RemovedNotice />
+        {lines.length > 0 ? <CartPanel /> : <CartSuggestions />}
       </SheetContent>
     </Sheet>
   )
@@ -314,6 +334,14 @@ function AccountMenu() {
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => navigate("/account")}>
+          <UserRound aria-hidden="true" />
+          My account
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => navigate("/account/wishlist")}>
+          <Heart aria-hidden="true" />
+          Wishlist
+        </DropdownMenuItem>
         <DropdownMenuItem onClick={() => void handleSignOut()}>
           <LogOut aria-hidden="true" />
           Sign out

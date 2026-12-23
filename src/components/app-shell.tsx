@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/sheet"
 import { APP_NAME } from "@/lib/app"
 import { FADE } from "@/lib/motion"
-import { NAV, sectionOf } from "@/lib/nav"
+import { NAV, sectionOf, type NavItem } from "@/lib/nav"
 import { onLinkClick, usePath, useRoute } from "@/lib/route"
 import { useRouteFocus } from "@/lib/route-focus"
 import { cn } from "@/lib/utils"
@@ -33,27 +33,41 @@ import { cn } from "@/lib/utils"
 
 // {{LOGO}}: swap the wordmark for the brand logo (public/brand/), with a
 // dark-mode version if it has dark text.
-function HomeLink({ className }: { className?: string }) {
+function HomeLink({
+  className,
+  label = APP_NAME,
+  href = "/",
+}: {
+  className?: string
+  label?: string
+  href?: string
+}) {
   return (
     <a
-      href="/"
+      href={href}
       onClick={onLinkClick}
       className={cn(
-        "flex items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+        "flex min-w-0 items-center gap-2 rounded-md text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         className
       )}
     >
-      <img src="/favicon.svg" alt="" className="size-5" />
-      <span>{APP_NAME}</span>
+      <img src="/favicon.svg" alt="" className="size-5 shrink-0" />
+      <span className="truncate">{label}</span>
     </a>
   )
 }
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
-  const active = sectionOf(useRoute())
+function NavItems({
+  items,
+  onNavigate,
+}: {
+  items: NavItem[]
+  onNavigate?: () => void
+}) {
+  const active = sectionOf(useRoute(), items)
   return (
     <ul className="flex flex-col gap-0.5">
-      {NAV.map(({ id, label, icon: Icon, path }) => {
+      {items.map(({ id, label, icon: Icon, path }) => {
         const current = active?.id === id
         return (
           <li key={id}>
@@ -85,7 +99,7 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 // Phones and tablets: the navigation slides in from the left.
-function MobileNav() {
+function MobileNav({ items, label }: { items: NavItem[]; label: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -107,10 +121,10 @@ function MobileNav() {
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
         <div className="flex h-13 shrink-0 items-center px-4">
-          <HomeLink />
+          <HomeLink label={label} />
         </div>
         <nav aria-label="Main" className="px-2 pb-2">
-          <NavItems onNavigate={() => setOpen(false)} />
+          <NavItems items={items} onNavigate={() => setOpen(false)} />
         </nav>
       </SheetContent>
     </Sheet>
@@ -179,7 +193,24 @@ function useScrolled() {
   return scrolled
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({
+  children,
+  nav = NAV,
+  label = APP_NAME,
+  home = "/",
+  actions,
+  beforeMain,
+}: {
+  children: ReactNode
+  nav?: NavItem[]
+  // The name beside the logo ("JWEROLS Admin").
+  label?: string
+  home?: string
+  // Buttons in the top bar before the theme menu (search, account).
+  actions?: ReactNode
+  // Under the top bar, above the page (breadcrumbs).
+  beforeMain?: ReactNode
+}) {
   const scrolled = useScrolled()
   const path = usePath()
   useRouteFocus(path)
@@ -199,10 +230,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         className="sticky top-0 hidden h-svh min-w-0 flex-col overflow-hidden border-r bg-background lg:flex"
       >
         <div className="flex h-13 shrink-0 items-center px-4">
-          <HomeLink />
+          <HomeLink label={label} href={home} />
         </div>
         <nav aria-label="Main" className="flex-1 px-2 pb-2">
-          <NavItems />
+          <NavItems items={nav} />
         </nav>
       </aside>
 
@@ -212,13 +243,15 @@ export function AppShell({ children }: { children: ReactNode }) {
           className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-xl transition-shadow duration-300 ease-enter data-[scrolled=true]:shadow-bar"
         >
           <div className="flex h-13 items-center gap-2 px-4 sm:px-5">
-            <MobileNav />
-            <HomeLink className="lg:hidden" />
-            <div className="ml-auto flex items-center gap-1.5">
+            <MobileNav items={nav} label={label} />
+            <HomeLink className="lg:hidden" label={label} href={home} />
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
+              {actions}
               <ThemeMenu />
             </div>
           </div>
         </header>
+        {beforeMain}
         {/* Wide tap areas can poke out on narrow phones; clip them so the
             page never scrolls sideways. */}
         <main id="main" className="min-w-0 overflow-x-clip outline-none">

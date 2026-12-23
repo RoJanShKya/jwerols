@@ -229,6 +229,9 @@
      little and blurs away, then the other one settles in the same way. */
   --animate-swap-in: swap-in 300ms var(--ease-enter) backwards;
   --animate-swap-out: swap-out 300ms var(--ease-exit) forwards;
+  /* Cards of a row sliding in from the right, one after another (Best
+     Sellers). Each card sets its own delay. */
+  --animate-card-slide: card-slide 300ms var(--ease-enter) backwards;
 }
 
 /* Fade in: route changes, skeleton-to-content swaps. */
@@ -242,6 +245,13 @@
   from {
     opacity: 0;
     transform: translateY(4px);
+  }
+}
+/* A card slides in from the right while it fades in. */
+@keyframes card-slide {
+  from {
+    opacity: 0;
+    transform: translateX(48px);
   }
 }
 /* Log in <-> create an account (src/features/auth/auth-pages.tsx). The blur

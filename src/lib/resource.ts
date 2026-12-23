@@ -93,12 +93,14 @@ export function dropResource(path: string) {
   emit()
 }
 
-// Forget everything (after signing in as someone else), so no page shows the
-// previous person's data.
+// Forget everything (after signing in or out), so no page shows the previous
+// person's data. What is on screen right now loads again, because a page that
+// is already open would never ask for it a second time.
 export function resetResources() {
   inflight.clear()
   entries.clear()
   emit()
+  for (const [path, count] of readers) if (count > 0) void load(path)
 }
 
 // What the cache holds for a path right now, if anything.
@@ -112,7 +114,13 @@ export function updateResource<T>(path: string, update: (data: T) => T) {
   setResource(path, update(entry.data as T))
 }
 
-export function useResource<T>(path: string | null) {
+// `revalidate: false` is for many small readers of one list (a heart on each
+// product): they use what is cached and only fetch when nothing is, so a
+// reader appearing mid-update can't bring back an older answer.
+export function useResource<T>(
+  path: string | null,
+  { revalidate = true }: { revalidate?: boolean } = {}
+) {
   const entry = useSyncExternalStore(subscribe, () =>
     path ? (entries.get(path) ?? EMPTY) : EMPTY
   )
@@ -121,11 +129,12 @@ export function useResource<T>(path: string | null) {
     if (!path) return
     readers.set(path, (readers.get(path) ?? 0) + 1)
     // Cached data shows at once; it's refreshed in the background.
-    if (!inflight.has(path)) void load(path)
+    const cached = entries.get(path)?.data !== undefined
+    if (!inflight.has(path) && (revalidate || !cached)) void load(path)
     return () => {
       readers.set(path, (readers.get(path) ?? 1) - 1)
     }
-  }, [path])
+  }, [path, revalidate])
 
   const reload = useCallback(() => {
     if (path) void load(path)

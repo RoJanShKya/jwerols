@@ -108,6 +108,18 @@ Read in this order, then continue the active task:
 
 Before stopping work, leave the roadmap current: what's done, what's half done (with file paths), what's next, what needs the owner. A future session must be able to continue from the roadmap alone.
 
+### Switching devices
+
+Code travels through GitHub. A few things don't, so check each when you start on another computer.
+
+1. **Before leaving a device:** commit and push everything (`git status` is clean, the branch is on GitHub). Unpushed work is the one thing a pull cannot bring over.
+2. **On the new device:** `git switch main`, then `git pull`. Start new work on a fresh branch from the updated `main` (`dksk/<type>/<name>`). Local branches that are already merged can be deleted.
+3. **Install packages:** `pnpm install`.
+4. **Local settings:** `.dev.vars` is gitignored, so it does not come with the pull. Create it by hand with the keys `ENVIRONMENT`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and, for the demo sign-ins, `DEMO_MODE=true` (local only, never in production; see `docs/ENV_AND_SECRETS.md`). Never paste the values into a chat, a commit or a log. If the project folder is in OneDrive, the file syncs to that account.
+5. **Local database:** it lives in `.wrangler/state` and is not in git. Run `pnpm db:migrate:local` to build it, then add test products again (the admin editor, or a CSV import). Products made on the other device stay there.
+6. **Migration numbers:** pull first, then use the next free number in `migrations/`. Two devices that both add `0006_...` clash on the second pull.
+7. **Not in git, owner approves each:** migrations on the live database, the R2 bucket, Cloudflare secrets and deploys. Merging to `main` changes none of them (CI only checks the code).
+
 ## 8. Quality and credits
 
 - **Quality first.** Credits efficiency means cutting waste, never quality. Keep: design first where UI needs it, research before big UI work, review and QA at every section's review gate, accessibility, tests, the strongest model for building.

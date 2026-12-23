@@ -7,3 +7,6 @@ ENVIRONMENT=development
 # The redirect URI to register is http://localhost:5173/api/auth/google/callback
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
+# One-click demo sign-ins on the login page. Local and the demo Worker only;
+# never true in production.
+DEMO_MODE=true

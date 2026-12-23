@@ -1,5 +1,10 @@
 import { Fragment, useState } from "react"
-import { POLICY, type ProductDetail } from "@shared/api"
+import { ShoppingBag } from "lucide-react"
+import {
+  POLICY,
+  type ProductCard as ProductCardData,
+  type ProductDetail,
+} from "@shared/api"
 
 import { ErrorState, NotFoundPage } from "@/components/states"
 import {
@@ -11,23 +16,27 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb"
 import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { WishlistButton } from "@/features/account/wishlist-button"
 import { SHOP_FACTS } from "@/features/storefront/data"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { ProductCard } from "@/features/storefront/product-card"
 import { PROMISE_ICONS } from "@/features/storefront/promise-icons"
 import { isStatus } from "@/lib/api"
+import { addToCart, openCart } from "@/lib/cart"
 import { formatNpr, shopPath } from "@/lib/catalogue"
 import { keyed } from "@/lib/keyed"
+import { notify } from "@/lib/notify"
 import { useResource } from "@/lib/resource"
-import { onLinkClick, useDocumentTitle } from "@/lib/route"
+import { onLinkClick, useDocumentTitle, usePath } from "@/lib/route"
 import { cn } from "@/lib/utils"
 
 // One product: photos, price, what's known about it, and the shop's delivery,
 // returns and warranty rules as they apply to it. Everything shown comes from
 // the API or from the owner's decisions (data.ts, POLICY); nothing is guessed.
-// There is no cart yet, so there is no Add to cart button: the page says so
-// instead of showing one that does nothing.
+// Add to cart puts it in the browser's cart (src/lib/cart.ts). There is no
+// checkout yet, and the cart panel says so.
 
 function Gallery({ images }: { images: ProductDetail["images"] }) {
   const [selected, setSelected] = useState(0)
@@ -82,7 +91,7 @@ function Price({ product }: { product: ProductDetail }) {
     <div>
       <p className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
         <span className="text-2xl font-medium">
-          <span className="sr-only">Sale price </span>
+          <span className="sr-only">Discounted price </span>
           {formatNpr(salePrice)}
         </span>
         <s className="text-muted-foreground">
@@ -168,6 +177,7 @@ function Details({ product }: { product: ProductDetail }) {
   const rows = [
     ["Material", product.material],
     ["Colour", product.color],
+    ["Size", product.size],
     ["Product code", product.sku],
   ].filter((row): row is [string, string] => Boolean(row[1]))
   return (
@@ -186,10 +196,15 @@ function Crumbs({ product }: { product: ProductDetail }) {
   const { category } = product
   const trail = [
     { name: "Shop", href: shopPath(null) },
-    ...(category.parent
-      ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
-      : []),
-    { name: category.name, href: shopPath(category.slug) },
+    // A hidden category has no page to link to.
+    ...(category.hidden
+      ? []
+      : [
+          ...(category.parent
+            ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
+            : []),
+          { name: category.name, href: shopPath(category.slug) },
+        ]),
   ]
   return (
     <Breadcrumb>
@@ -234,6 +249,46 @@ function ProductSkeleton() {
   )
 }
 
+// The fields a product list shows, taken from the full product.
+function asCard(product: ProductDetail): ProductCardData {
+  const photo = product.images[0]
+  return {
+    id: product.id,
+    slug: product.slug,
+    name: product.name,
+    price: product.price,
+    salePrice: product.salePrice,
+    imageUrl: photo?.url ?? null,
+    imageAlt: photo?.alt ?? "",
+    inStock: product.inStock,
+    categorySlug: product.category.slug,
+  }
+}
+
+function AddToCart({ product }: { product: ProductDetail }) {
+  const path = usePath()
+  if (!product.inStock) return null
+  return (
+    <Button
+      size="lg"
+      className="min-h-11 w-full sm:w-fit sm:min-w-56"
+      onClick={() => {
+        const result = addToCart(asCard(product), product.lowStock)
+        if (result === "limit") {
+          notify("That's the most you can add", {
+            description: product.name,
+            type: "info",
+          })
+        }
+        openCart(path)
+      }}
+    >
+      <ShoppingBag data-icon="inline-start" aria-hidden="true" />
+      Add to cart
+    </Button>
+  )
+}
+
 function ProductBody({ product }: { product: ProductDetail }) {
   const paragraphs = keyed(
     product.description
@@ -259,9 +314,13 @@ function ProductBody({ product }: { product: ProductDetail }) {
             <Availability product={product} />
           </div>
 
-          <p className="rounded-xl bg-secondary px-4 py-3 text-meta text-muted-foreground">
-            Online ordering isn't open yet. Add to cart is coming soon.
-          </p>
+          <WishlistButton
+            labelled
+            product={asCard(product)}
+            className="w-full sm:w-fit"
+          />
+
+          <AddToCart product={product} />
 
           <Details product={product} />
           <Policies product={product} />

@@ -1,4 +1,4 @@
-import type { ApiError } from "@shared/api"
+import type { ApiError, ApiErrorCode } from "@shared/api"
 
 import { APP_NAME } from "@/lib/app"
 
@@ -9,12 +9,16 @@ export class ApiRequestError extends Error {
   status: number
   // Seconds until a rate limit frees up (the Retry-After header), if sent.
   retryAfter: number | null
+  // A machine-readable reason some errors carry ("reauth_required").
+  code: ApiErrorCode | null
   constructor(
     message: string,
     status: number,
-    retryAfter: number | null = null
+    retryAfter: number | null = null,
+    code: ApiErrorCode | null = null
   ) {
     super(message)
+    this.code = code
     this.name = "ApiRequestError"
     this.status = status
     this.retryAfter = retryAfter
@@ -73,9 +77,11 @@ async function send<T>(
   }
   if (!response.ok) {
     let message = `Something went wrong (${response.status}). Try again.`
+    let code: ApiErrorCode | null = null
     try {
       const data = (await response.json()) as Partial<ApiError>
       if (typeof data.error === "string" && data.error) message = data.error
+      if (data.code === "reauth_required") code = data.code
     } catch {
       // Not JSON (a proxy error page, for example); keep the generic message.
     }
@@ -88,7 +94,8 @@ async function send<T>(
     throw new ApiRequestError(
       message,
       response.status,
-      Number.isFinite(wait) && wait > 0 ? wait : null
+      Number.isFinite(wait) && wait > 0 ? wait : null,
+      code
     )
   }
   return { data: (await response.json()) as T, status: response.status }

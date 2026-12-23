@@ -9,6 +9,7 @@ import {
   CarouselNext,
   CarouselPrevious,
   useCarousel,
+  type CarouselApi,
 } from "@/components/ui/carousel"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import { Gem } from "lucide-react"
@@ -265,6 +266,32 @@ function BestSellers() {
   )
 }
 
+// Moves the carousel on one card at a time: the first move soon, then each
+// time the last one has settled. Returns the function that stops it.
+function startAutoplay(api: NonNullable<CarouselApi>) {
+  let timer = 0
+  const stop = () => window.clearTimeout(timer)
+  const wait = (delay: number = AUTOPLAY_MS) => {
+    stop()
+    timer = window.setTimeout(step, delay)
+  }
+  function step() {
+    // A move ends with "settle", which waits again; if nothing moved (hidden
+    // tab, end of the row), look again later.
+    if (!document.hidden && api.canScrollNext()) api.scrollNext()
+    else wait()
+  }
+  const afterMove = () => wait()
+  api.on("pointerDown", stop)
+  api.on("settle", afterMove)
+  wait(FIRST_MOVE_MS)
+  return () => {
+    stop()
+    api.off("pointerDown", stop)
+    api.off("settle", afterMove)
+  }
+}
+
 // Moves the row on by one card every few seconds while `active`, and only
 // while it is on screen and the tab is open. Calls `onOffScreen` when the row
 // leaves the screen, so a stopped row starts again on the next visit. Lives
@@ -296,27 +323,7 @@ function AutoAdvance({
 
   useEffect(() => {
     if (!api || !active || !onScreen) return
-    let timer = 0
-    const wait = (delay: number = AUTOPLAY_MS) => {
-      window.clearTimeout(timer)
-      timer = window.setTimeout(step, delay)
-    }
-    function step() {
-      if (!document.hidden && api?.canScrollNext()) api.scrollNext()
-      // A move ends with "settle", which waits again; if nothing moved, look
-      // again later.
-      else wait()
-    }
-    const stop = () => window.clearTimeout(timer)
-    api.on("pointerDown", stop)
-    const afterMove = () => wait()
-    api.on("settle", afterMove)
-    wait(FIRST_MOVE_MS)
-    return () => {
-      stop()
-      api.off("pointerDown", stop)
-      api.off("settle", afterMove)
-    }
+    return startAutoplay(api)
   }, [api, active, onScreen])
 
   return null

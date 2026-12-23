@@ -1,4 +1,4 @@
--- Migration 0006: the wishlist. One row per person and product they saved.
+-- Migration 0014: the wishlist. One row per person and product they saved.
 -- New table only, so nothing existing changes. Deleting a person or a product
 -- removes its rows. Draft and archived products stay in the table but are not
 -- listed (worker/routes/account.ts), so they come back if the product does.

@@ -1,10 +1,16 @@
 import type { ReactNode } from "react"
-import { PRODUCT_LIMITS, STOCK_REASONS, type StockReason } from "@shared/api"
+import {
+  PRODUCT_LIMITS,
+  STOCK_REASONS,
+  type AdminCategory,
+  type StockReason,
+} from "@shared/api"
 
 import { FormField } from "@/components/form-field"
 import { FormSelect } from "@/components/form-select"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Switch } from "@/components/ui/switch"
+import { CategoryPicker } from "@/features/admin/category-picker"
 import { Textarea } from "@/components/ui/textarea"
 import {
   searchPreview,
@@ -87,7 +93,7 @@ export function BasicsSection({
   set,
   errors,
   categories,
-}: SectionProps & { categories: { id: string; label: string }[] }) {
+}: SectionProps & { categories: AdminCategory[] }) {
   return (
     <Section title="Basics">
       <FormField
@@ -98,34 +104,22 @@ export function BasicsSection({
         onChange={set("name")}
         error={errors.name}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <FormField
-          id="p-sku"
-          label="SKU"
-          autoComplete="off"
-          value={values.sku}
-          onChange={set("sku")}
-          error={errors.sku}
-          hint="The code you use to find it, such as JW-RING-001."
-        />
-        <Field data-invalid={Boolean(errors.categoryId) || undefined}>
-          <FieldLabel htmlFor="p-category">Category</FieldLabel>
-          <FormSelect
-            id="p-category"
-            value={values.categoryId}
-            aria-invalid={Boolean(errors.categoryId) || undefined}
-            onChange={(event) => set("categoryId")(event.target.value)}
-          >
-            <option value="">Choose a category</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </FormSelect>
-          {errors.categoryId && <FieldError>{errors.categoryId}</FieldError>}
-        </Field>
-      </div>
+      <FormField
+        id="p-sku"
+        label="SKU"
+        autoComplete="off"
+        value={values.sku}
+        onChange={set("sku")}
+        error={errors.sku}
+        hint="The code you use to find it, such as JW-RING-001."
+      />
+      <CategoryPicker
+        id="p-category"
+        categories={categories}
+        value={values.categoryId}
+        onChange={set("categoryId")}
+        error={errors.categoryId}
+      />
       <TextArea
         id="p-description"
         label="Description"

@@ -7,7 +7,6 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { parseWhole } from "@/features/admin/product-edit-helpers"
 import {
   EMPTY,
-  categoryOptions,
   check,
   fromProduct,
   sameValues,
@@ -172,7 +171,7 @@ export function ProductForm({
           values={values}
           set={set}
           errors={shown}
-          categories={categoryOptions(categories)}
+          categories={categories}
         />
         <ShowcaseSection values={values} set={set} errors={shown} />
         <PricingSection

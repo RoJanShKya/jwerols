@@ -1,5 +1,6 @@
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
+import { CircleAlert } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 import { Label } from "@/components/ui/label"
@@ -50,7 +51,9 @@ function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const fieldVariants = cva(
-  "group/field flex w-full gap-2 data-[invalid=true]:text-destructive",
+  // The label and hint stay calm when a field is invalid: the red input edge
+  // and the red message with its icon already say so (docs/DESIGN_SYSTEM.md §22).
+  "group/field flex w-full gap-2",
   {
     variants: {
       orientation: {
@@ -214,10 +217,15 @@ function FieldError({
     <div
       role="alert"
       data-slot="field-error"
-      className={cn("text-sm font-normal text-destructive", className)}
+      className={cn(
+        "flex items-start gap-1.5 text-sm font-normal text-destructive",
+        className
+      )}
       {...props}
     >
-      {content}
+      {/* An icon as well as the colour, so the message doesn't rely on red. */}
+      <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <div className="min-w-0">{content}</div>
     </div>
   )
 }

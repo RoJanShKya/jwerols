@@ -92,6 +92,26 @@ function page(route: Route) {
   }
 }
 
+// Which layout a page sits in. A page in neither set uses the sidebar shell.
+const ADMIN_ROUTES: ReadonlySet<Route["name"]> = new Set([
+  "admin",
+  "admin-admins",
+  "admin-products",
+  "admin-product-new",
+  "admin-product",
+  "admin-categories",
+])
+const SHOP_ROUTES: ReadonlySet<Route["name"]> = new Set([
+  "home",
+  "shop",
+  "search",
+  "product",
+  "login",
+  "signup",
+  "account",
+  "wishlist",
+])
+
 export default function App() {
   const route = useRoute()
   const path = usePath()
@@ -112,14 +132,7 @@ export default function App() {
       </ChunkBoundary>
     )
   }
-  if (
-    route.name === "admin" ||
-    route.name === "admin-admins" ||
-    route.name === "admin-products" ||
-    route.name === "admin-product-new" ||
-    route.name === "admin-product" ||
-    route.name === "admin-categories"
-  ) {
+  if (ADMIN_ROUTES.has(route.name)) {
     return (
       <ChunkBoundary resetKey={path}>
         <Suspense fallback={null}>
@@ -132,16 +145,7 @@ export default function App() {
   }
   // The shop front has its own header and footer; the sidebar shell is for
   // the other pages (and, later, the admin area).
-  if (
-    route.name === "home" ||
-    route.name === "shop" ||
-    route.name === "search" ||
-    route.name === "product" ||
-    route.name === "login" ||
-    route.name === "signup" ||
-    route.name === "account" ||
-    route.name === "wishlist"
-  ) {
+  if (SHOP_ROUTES.has(route.name)) {
     return (
       <StorefrontLayout>
         <ChunkBoundary resetKey={path}>{page(route)}</ChunkBoundary>

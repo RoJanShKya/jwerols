@@ -166,7 +166,7 @@ export function PricingSection({
         />
         <FormField
           id="p-sale"
-          label="Sale price (NPR)"
+          label="Discounted price (NPR)"
           optional
           inputMode="numeric"
           autoComplete="off"

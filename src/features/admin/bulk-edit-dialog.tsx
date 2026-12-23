@@ -29,7 +29,7 @@ import { errorMessage, post } from "@/lib/api"
 import { formatNpr } from "@/lib/catalogue"
 import { invalidate } from "@/lib/resource"
 
-// Change the price, sale price or stock of the chosen products together.
+// Change the price, discounted price or stock of the chosen products together.
 // Step 1 asks what to change, step 2 shows each product before and after,
 // and only "Apply" saves. One Undo then puts them all back.
 
@@ -210,7 +210,7 @@ function ChangeForm({
       />
       <ModeRow
         id="bulk-sale"
-        label="Sale price"
+        label="Discounted price"
         modes={SALE_MODES}
         mode={form.saleMode}
         value={form.sale}
@@ -266,7 +266,7 @@ function moneyText(before: Money, after: Money) {
   }
   if (before.salePrice !== after.salePrice) {
     const show = (v: number | null) => (v === null ? "none" : formatNpr(v))
-    parts.push(`Sale ${show(before.salePrice)} to ${show(after.salePrice)}`)
+    parts.push(`Discounted price ${show(before.salePrice)} to ${show(after.salePrice)}`)
   }
   if (before.stock !== after.stock) {
     parts.push(`Stock ${before.stock} to ${after.stock}`)

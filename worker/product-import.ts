@@ -138,7 +138,7 @@ function planUpdate(
         cells.sale_price ?? "",
         1,
         LIMITS.maxPrice,
-        "Sale price"
+        "Discounted price"
       )
       if (bad) problems.push(bad)
       else ops.salePrice = { mode: "set", value: Number(cells.sale_price) }
@@ -177,10 +177,10 @@ function planCreate(
   if (priceBad) problems.push(priceBad)
   const sale = cells.sale_price ?? ""
   const saleBad =
-    sale === "" ? null : whole(sale, 1, LIMITS.maxPrice, "Sale price")
+    sale === "" ? null : whole(sale, 1, LIMITS.maxPrice, "Discounted price")
   if (saleBad) problems.push(saleBad)
   else if (sale !== "" && !priceBad && Number(sale) >= Number(cells.price)) {
-    problems.push("The sale price must be lower than the price.")
+    problems.push("The discounted price must be lower than the price.")
   }
   const stockBad =
     (cells.stock ?? "") === ""

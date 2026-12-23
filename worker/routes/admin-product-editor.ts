@@ -71,7 +71,7 @@ const slug = z
   .regex(SLUG, "Use lower-case letters, numbers and single dashes.")
 
 const SALE_RULE = {
-  message: "The sale price must be lower than the price.",
+  message: "The discounted price must be lower than the price.",
   path: ["salePrice"],
 }
 const saleOk = (v: { price: number; salePrice: number | null }) =>

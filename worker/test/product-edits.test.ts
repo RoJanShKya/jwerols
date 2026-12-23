@@ -73,7 +73,7 @@ describe("sale price", () => {
   it("blocks a sale price that is not below the price, or is below 1", () => {
     expect(
       compute(ring, { salePrice: { mode: "set", value: 5000 } }).problems
-    ).toEqual(["The sale price must be lower than the price."])
+    ).toEqual(["The discounted price must be lower than the price."])
     expect(
       compute(ring, { salePrice: { mode: "set", value: 6000 } }).problems
     ).toHaveLength(1)
@@ -82,12 +82,12 @@ describe("sale price", () => {
         { ...ring, price: 10 },
         { salePrice: { mode: "percentOff", value: 99 } }
       ).problems
-    ).toEqual(["The sale price must be at least 1."])
+    ).toEqual(["The discounted price must be at least 1."])
   })
 
   it("blocks a price drop that would leave the existing sale price too high", () => {
     const r = compute(onSale, { price: { mode: "set", value: 3500 } })
-    expect(r.problems).toEqual(["The sale price must be lower than the price."])
+    expect(r.problems).toEqual(["The discounted price must be lower than the price."])
     // ...unless the same edit clears or lowers the sale.
     expect(
       compute(onSale, {

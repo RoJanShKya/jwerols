@@ -91,7 +91,7 @@ function Price({ product }: { product: ProductDetail }) {
     <div>
       <p className="flex flex-wrap items-baseline gap-x-3 tabular-nums">
         <span className="text-2xl font-medium">
-          <span className="sr-only">Sale price </span>
+          <span className="sr-only">Discounted price </span>
           {formatNpr(salePrice)}
         </span>
         <s className="text-muted-foreground">

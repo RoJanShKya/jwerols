@@ -50,9 +50,9 @@ export function compute(before: Money, ops: Ops): Computed {
   if (ops.salePrice) salePrice = newSale(price, ops.salePrice)
   if (salePrice !== null) {
     if (!Number.isInteger(salePrice) || salePrice < 1) {
-      problems.push("The sale price must be at least 1.")
+      problems.push("The discounted price must be at least 1.")
     } else if (salePrice >= price) {
-      problems.push("The sale price must be lower than the price.")
+      problems.push("The discounted price must be lower than the price.")
     }
   }
   if (ops.stock) {

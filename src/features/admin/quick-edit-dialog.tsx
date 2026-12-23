@@ -46,7 +46,7 @@ function check(values: Values): { errors: Errors; ok: boolean } {
     if (sale === null || sale < 1)
       errors.sale = "Enter a whole number, or leave it empty."
     else if (price !== null && sale >= price) {
-      errors.sale = "The sale price must be lower than the price."
+      errors.sale = "The discounted price must be lower than the price."
     }
   }
   if (stock === null || stock > MAX_STOCK) {
@@ -134,7 +134,7 @@ function QuickEditForm({
         />
         <FormField
           id="quick-sale"
-          label="Sale price (NPR)"
+          label="Discounted price (NPR)"
           optional
           inputMode="numeric"
           autoComplete="off"

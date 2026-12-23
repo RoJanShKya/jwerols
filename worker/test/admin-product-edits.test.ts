@@ -342,7 +342,7 @@ describe("edit one product", () => {
     const at = (await product("e1"))!.updatedAt
     const r = await quick("e1", { salePrice: 6000, updatedAt: at })
     expect(r.status).toBe(400)
-    expect(r.body.error).toBe("The sale price must be lower than the price.")
+    expect(r.body.error).toBe("The discounted price must be lower than the price.")
     expect((await quick("nope", { price: 5, updatedAt: at })).status).toBe(404)
     expect((await quick("e1", { updatedAt: at })).status).toBe(400)
     expect(

@@ -158,13 +158,13 @@ function ImportBody({ onClose }: { onClose: () => void }) {
         <DialogTitle>Import products</DialogTitle>
         <DialogDescription>
           Up to {IMPORT_MAX_ROWS} products from a CSV file. A new SKU adds a
-          draft. A SKU that exists only changes price, sale price and stock.
+          draft. A SKU that exists only changes price, discounted price and stock.
           Export the list to get a file in the right shape.
         </DialogDescription>
       </DialogHeader>
       <p className="text-meta text-muted-foreground">
         Columns: {IMPORT_COLUMNS.join(", ")}. Only sku is needed to update; a
-        new product needs name, category and price. An empty sale price ends the
+        new product needs name, category and price. An empty discounted price ends the
         sale.
       </p>
       <input

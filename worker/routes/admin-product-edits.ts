@@ -370,7 +370,7 @@ const restoreSchema = z.object({
         })
         .refine(
           (v) => v.salePrice === null || v.salePrice < v.price,
-          "Check the sale price."
+          "Check the discounted price."
         )
     )
     .min(1)

@@ -92,7 +92,7 @@ function checkMoney(v: Values, errors: Errors) {
     const sale = parseWhole(v.salePrice)
     if (sale === null || sale < 1) errors.salePrice = WHOLE
     else if (price !== null && sale >= price) {
-      errors.salePrice = "The sale price must be lower than the price."
+      errors.salePrice = "The discounted price must be lower than the price."
     }
   }
   const stock = parseWhole(v.stock)

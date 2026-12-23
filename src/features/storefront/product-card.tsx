@@ -42,7 +42,7 @@ export function ProductCardLink({ product }: { product: Product }) {
         <p className="text-meta text-muted-foreground tabular-nums">
           {salePrice !== null ? (
             <>
-              <span className="sr-only">Sale price </span>
+              <span className="sr-only">Discounted price </span>
               <span className="text-foreground">
                 {formatNpr(salePrice)}
               </span>{" "}

@@ -2,6 +2,7 @@ import { Minus, Plus, Trash2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@/components/ui/button-variants"
+import { AnimatedPrice } from "@/features/storefront/animated-price"
 import { ImagePlaceholder } from "@/features/storefront/image-placeholder"
 import {
   closeCart,
@@ -153,7 +154,7 @@ function Line({ line }: { line: CartLine }) {
             </Button>
           </div>
           <p className="ml-auto shrink-0 text-sm font-medium whitespace-nowrap tabular-nums">
-            {formatNpr(line.unitPrice * line.quantity)}
+            <AnimatedPrice value={line.unitPrice * line.quantity} />
           </p>
         </div>
         {atMax && (
@@ -183,7 +184,7 @@ export function CartPanel() {
             Subtotal ({count} {count === 1 ? "item" : "items"})
           </span>
           <span className="text-base font-medium tabular-nums">
-            {formatNpr(subtotal)}
+            <AnimatedPrice value={subtotal} />
           </span>
         </p>
         <p className="text-meta text-muted-foreground">

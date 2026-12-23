@@ -265,17 +265,23 @@ export function DetailsSection({ values, set, errors }: SectionProps) {
           error={errors.size}
         />
       </div>
-      <SwitchRow
-        id="p-featured"
-        label="Featured"
-        hint="Can be picked for the home page."
-        checked={values.isFeatured}
-        onChange={set("isFeatured")}
-      />
+    </Section>
+  )
+}
+
+// Where the piece shows in the shop beyond its own category. Kept near the
+// top, not among the optional details, because it decides what customers see
+// first on the home page.
+export function ShowcaseSection({ values, set }: SectionProps) {
+  return (
+    <Section
+      title="Home page"
+      description="Choose whether customers see this piece first."
+    >
       <SwitchRow
         id="p-bestseller"
         label="Bestseller"
-        hint="Shows first in its category."
+        hint="Shows in Best Sellers on the home page, and first in its category."
         checked={values.isBestseller}
         onChange={set("isBestseller")}
       />

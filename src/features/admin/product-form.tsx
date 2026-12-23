@@ -20,6 +20,7 @@ import {
   DetailsSection,
   PricingSection,
   SearchSection,
+  ShowcaseSection,
 } from "@/features/admin/product-form-sections"
 import { ProductPhotos } from "@/features/admin/product-photos"
 import {
@@ -173,6 +174,7 @@ export function ProductForm({
           errors={shown}
           categories={categoryOptions(categories)}
         />
+        <ShowcaseSection values={values} set={set} errors={shown} />
         <PricingSection
           values={values}
           set={set}

@@ -245,6 +245,19 @@ describe("GET /api/auth/google/callback", () => {
     expect(users?.n).toBe(1)
   })
 
+  it("gives a turned-off account no session, only the reason", async () => {
+    counter++
+    const first = await finish(await start(), { sub: "off-sub" })
+    expect(sessionOf(first.res)).toBeTruthy()
+    await env.DB.prepare(
+      `UPDATE users SET disabled_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+        WHERE id = (SELECT user_id FROM oauth_identities WHERE subject = 'off-sub')`
+    ).run()
+    const again = await finish(await start(), { sub: "off-sub" })
+    expect(where(again.res)).toBe("/login?google=disabled")
+    expect(sessionOf(again.res)).toBeUndefined()
+  })
+
   it("falls back to the start of the email when Google has no name", async () => {
     counter++
     const { res } = await finish(await start(), {

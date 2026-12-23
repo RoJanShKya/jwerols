@@ -177,6 +177,7 @@ function Details({ product }: { product: ProductDetail }) {
   const rows = [
     ["Material", product.material],
     ["Colour", product.color],
+    ["Size", product.size],
     ["Product code", product.sku],
   ].filter((row): row is [string, string] => Boolean(row[1]))
   return (
@@ -195,10 +196,15 @@ function Crumbs({ product }: { product: ProductDetail }) {
   const { category } = product
   const trail = [
     { name: "Shop", href: shopPath(null) },
-    ...(category.parent
-      ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
-      : []),
-    { name: category.name, href: shopPath(category.slug) },
+    // A hidden category has no page to link to.
+    ...(category.hidden
+      ? []
+      : [
+          ...(category.parent
+            ? [{ name: category.parent.name, href: shopPath(category.parent.slug) }]
+            : []),
+          { name: category.name, href: shopPath(category.slug) },
+        ]),
   ]
   return (
     <Breadcrumb>

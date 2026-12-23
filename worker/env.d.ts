@@ -6,11 +6,14 @@ interface Env {
   EXAMPLE_SECRET?: string
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
+  // "true" only locally and on a separate demo Worker (never production).
+  DEMO_MODE?: string
 }
 declare namespace Cloudflare {
   interface Env {
     EXAMPLE_SECRET?: string
     GOOGLE_CLIENT_ID?: string
     GOOGLE_CLIENT_SECRET?: string
+    DEMO_MODE?: string
   }
 }

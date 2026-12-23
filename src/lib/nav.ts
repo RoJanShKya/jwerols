@@ -1,4 +1,11 @@
-import { Sparkles, type LucideIcon } from "lucide-react"
+import {
+  FolderTree,
+  LayoutDashboard,
+  Package,
+  ShieldUser,
+  Sparkles,
+  type LucideIcon,
+} from "lucide-react"
 
 import type { Route } from "@/lib/route"
 
@@ -22,6 +29,38 @@ export const NAV: NavItem[] = [
   },
 ]
 
-export function sectionOf(route: Route) {
-  return NAV.find((item) => item.routes.includes(route.name))
+// The admin area has its own sidebar (src/features/admin/).
+export const ADMIN_NAV: NavItem[] = [
+  {
+    id: "today",
+    label: "Today",
+    icon: LayoutDashboard,
+    path: "/admin",
+    routes: ["admin"],
+  },
+  {
+    id: "products",
+    label: "Products",
+    icon: Package,
+    path: "/admin/products",
+    routes: ["admin-products", "admin-product-new", "admin-product"],
+  },
+  {
+    id: "categories",
+    label: "Categories",
+    icon: FolderTree,
+    path: "/admin/categories",
+    routes: ["admin-categories"],
+  },
+  {
+    id: "admins",
+    label: "Admins",
+    icon: ShieldUser,
+    path: "/admin/admins",
+    routes: ["admin-admins"],
+  },
+]
+
+export function sectionOf(route: Route, items: NavItem[] = NAV) {
+  return items.find((item) => item.routes.includes(route.name))
 }

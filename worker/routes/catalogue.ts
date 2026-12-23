@@ -23,6 +23,11 @@ export const catalogue = new Hono<AppEnv>()
 // Public data, the same for everyone: a short cache keeps repeat visits and
 // the database cheap. Prices and stock are checked again server-side at
 // checkout, so a 30 second delay never decides what someone pays.
+// A category the shop may show: not hidden, and not under a hidden one.
+const SHOWN = (alias: string) =>
+  `${alias}.hidden_at IS NULL AND (${alias}.parent_id IS NULL OR NOT EXISTS
+     (SELECT 1 FROM categories h WHERE h.id = ${alias}.parent_id AND h.hidden_at IS NOT NULL))`
+
 const PUBLIC_CACHE = "public, max-age=30, stale-while-revalidate=120"
 
 // GET /api/categories
@@ -32,9 +37,11 @@ catalogue.get("/categories", async (c) => {
             (SELECT COUNT(*) FROM products p
               WHERE p.status = 'active'
                 AND (p.category_id = c.id
-                     OR p.category_id IN (SELECT id FROM categories WHERE parent_id = c.id))
+                     OR p.category_id IN (SELECT id FROM categories k
+                                          WHERE k.parent_id = c.id AND k.hidden_at IS NULL))
             ) AS productCount
        FROM categories c
+      WHERE ${SHOWN("c")}
       ORDER BY c.sort_order, c.name`
   ).all<{
     id: string
@@ -114,13 +121,13 @@ catalogue.get("/products", async (c) => {
   const scopeParams: unknown[] = []
   if (q.category) {
     const category = await c.env.DB.prepare(
-      "SELECT id FROM categories WHERE slug = ?"
+      `SELECT id FROM categories c WHERE slug = ? AND ${SHOWN("c")}`
     )
       .bind(q.category)
       .first<{ id: string }>()
     if (!category) throw new HttpError(404, "That category doesn't exist.")
     scope.push(
-      "(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ?))"
+      "(p.category_id = ? OR p.category_id IN (SELECT id FROM categories WHERE parent_id = ? AND hidden_at IS NULL))"
     )
     scopeParams.push(category.id, category.id)
   }
@@ -241,10 +248,11 @@ catalogue.get("/products/:slug", async (c) => {
   const product = await db
     .prepare(
       `SELECT p.id, p.slug, p.sku, p.name, p.description, p.price,
-              p.sale_price AS salePrice, p.material, p.color, p.stock,
+              p.sale_price AS salePrice, p.material, p.color, p.size, p.stock,
               p.category_id AS categoryId,
               c.slug AS categorySlug, c.name AS categoryName,
-              parent.slug AS parentSlug, parent.name AS parentName
+              parent.slug AS parentSlug, parent.name AS parentName,
+              (c.hidden_at IS NOT NULL OR parent.hidden_at IS NOT NULL) AS categoryHidden
          FROM products p
          JOIN categories c ON c.id = p.category_id
          LEFT JOIN categories parent ON parent.id = c.parent_id
@@ -261,12 +269,14 @@ catalogue.get("/products/:slug", async (c) => {
       salePrice: number | null
       material: string | null
       color: string | null
+      size: string | null
       stock: number
       categoryId: string
       categorySlug: string
       categoryName: string
       parentSlug: string | null
       parentName: string | null
+      categoryHidden: number
     }>()
   if (!product) throw new HttpError(404, "That product isn't available.")
 
@@ -282,10 +292,11 @@ catalogue.get("/products/:slug", async (c) => {
         `SELECT ${CARD_FIELDS}
            FROM products p
           WHERE p.status = 'active' AND p.category_id = ? AND p.id != ?
+            AND ? = 0
           ORDER BY p.is_bestseller DESC, p.created_at DESC, p.id
           LIMIT 4`
       )
-      .bind(product.categoryId, product.id),
+      .bind(product.categoryId, product.id, product.categoryHidden),
   ])
 
   type CardRow = Omit<ProductCard, "inStock"> & { inStock: number }
@@ -299,12 +310,14 @@ catalogue.get("/products/:slug", async (c) => {
     price: product.price,
     salePrice: product.salePrice,
     material: product.material,
+    size: product.size,
     color: product.color,
     inStock: product.stock > 0,
     lowStock: product.stock >= 1 && product.stock <= 3 ? product.stock : null,
     category: {
       slug: product.categorySlug,
       name: product.categoryName,
+      hidden: product.categoryHidden === 1,
       parent:
         product.parentSlug && product.parentName
           ? { slug: product.parentSlug, name: product.parentName }
@@ -361,7 +374,7 @@ catalogue.get("/search/suggest", async (c) => {
     db
       .prepare(
         `SELECT slug, name FROM categories
-          WHERE (${named})
+          WHERE (${named}) AND ${SHOWN("categories")}
             AND EXISTS (SELECT 1 FROM products p
                          WHERE p.status = 'active'
                            AND (p.category_id = categories.id

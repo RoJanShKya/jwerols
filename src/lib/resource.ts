@@ -93,12 +93,14 @@ export function dropResource(path: string) {
   emit()
 }
 
-// Forget everything (after signing in as someone else), so no page shows the
-// previous person's data.
+// Forget everything (after signing in or out), so no page shows the previous
+// person's data. What is on screen right now loads again, because a page that
+// is already open would never ask for it a second time.
 export function resetResources() {
   inflight.clear()
   entries.clear()
   emit()
+  for (const [path, count] of readers) if (count > 0) void load(path)
 }
 
 // What the cache holds for a path right now, if anything.

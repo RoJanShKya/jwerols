@@ -23,6 +23,16 @@ export type Route =
   // The saved products: /account/wishlist.
   | { name: "wishlist" }
   | { name: "welcome" }
+  // Choose a new password (after an admin handed over a temporary one).
+  | { name: "new-password" }
+  // The admin area: /admin (today) and /admin/admins.
+  | { name: "admin" }
+  | { name: "admin-admins" }
+  | { name: "admin-products" }
+  // The product editor: /admin/products/new and /admin/products/:id.
+  | { name: "admin-product-new" }
+  | { name: "admin-product"; id: string }
+  | { name: "admin-categories" }
   | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
@@ -34,6 +44,12 @@ const STATIC: Record<string, Route> = {
   "/account": { name: "account" },
   "/account/wishlist": { name: "wishlist" },
   "/welcome": { name: "welcome" },
+  "/new-password": { name: "new-password" },
+  "/admin": { name: "admin" },
+  "/admin/admins": { name: "admin-admins" },
+  "/admin/products": { name: "admin-products" },
+  "/admin/products/new": { name: "admin-product-new" },
+  "/admin/categories": { name: "admin-categories" },
 }
 
 export function parseRoute(pathname: string): Route {
@@ -42,7 +58,16 @@ export function parseRoute(pathname: string): Route {
       ? pathname.slice(0, -1)
       : pathname
   if (STATIC[path]) return STATIC[path]
-  const [, section, param, extra] = path.split("/")
+  const [, section, param, extra, more] = path.split("/")
+  if (
+    section === "admin" &&
+    param === "products" &&
+    extra &&
+    more === undefined &&
+    /^[A-Za-z0-9_-]{1,64}$/.test(extra)
+  ) {
+    return { name: "admin-product", id: extra }
+  }
   if (
     section === "product" &&
     param &&

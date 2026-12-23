@@ -119,21 +119,27 @@ account.post("/account/password", async (c) => {
   if (blocked) {
     tooMany("Too many attempts. Wait 15 minutes and try again.", blocked)
   }
-  const body = await parseBody(c.req.raw, passwordSchema)
 
-  const row = await db
-    .prepare(
-      `SELECT password_hash, password_salt, password_iterations,
-              EXISTS (SELECT 1 FROM oauth_identities o WHERE o.user_id = users.id) AS google
-         FROM users WHERE id = ?`
-    )
-    .bind(user.id)
-    .first<{
-      password_hash: string
-      password_salt: string
-      password_iterations: number
-      google: number
-    }>()
+  // The request body, the stored password and this browser's own session do
+  // not depend on each other, so they are read together. The attempt limit
+  // above still runs first.
+  const [body, row, keep] = await Promise.all([
+    parseBody(c.req.raw, passwordSchema),
+    db
+      .prepare(
+        `SELECT password_hash, password_salt, password_iterations,
+                EXISTS (SELECT 1 FROM oauth_identities o WHERE o.user_id = users.id) AS google
+           FROM users WHERE id = ?`
+      )
+      .bind(user.id)
+      .first<{
+        password_hash: string
+        password_salt: string
+        password_iterations: number
+        google: number
+      }>(),
+    currentTokenHash(c),
+  ])
   if (!row) throw new HttpError(401, "Log in to see your account.")
   // A Google account's stored password is a random one nobody knows, so there
   // is no "current password" to check.
@@ -151,7 +157,6 @@ account.post("/account/password", async (c) => {
   if (!matches) throw new HttpError(400, "That isn't your current password.")
 
   const next = await hashPassword(body.newPassword)
-  const keep = await currentTokenHash(c)
   // The new password and the end of every other session, together or not at
   // all.
   await db.batch([

@@ -7,6 +7,7 @@ import {
 } from "@shared/api"
 
 import { parseWhole } from "@/features/admin/product-edit-helpers"
+import { STORAGE_PREFIX } from "@/lib/app"
 
 // What the product editor's form holds, checks and sends.
 
@@ -65,6 +66,48 @@ export function fromProduct(p: AdminProduct): Values {
     seoTitle: p.seoTitle ?? "",
     seoDescription: p.seoDescription ?? "",
   }
+}
+
+/**
+ * A new draft that starts from another product. What must be unique (SKU,
+ * web address) or belongs to that product alone (stock, Bestseller, search
+ * texts) starts empty. Photos are not copied.
+ */
+export function duplicateOf(p: AdminProduct): Values {
+  return {
+    ...fromProduct(p),
+    sku: "",
+    slug: "",
+    stock: "0",
+    isFeatured: false,
+    isBestseller: false,
+    seoTitle: "",
+    seoDescription: "",
+  }
+}
+
+// The category of the last product added in this browser, so the next new
+// one starts there. Storage can be blocked; then nothing is remembered.
+const LAST_CATEGORY = `${STORAGE_PREFIX}:admin-last-category`
+
+export function rememberCategory(id: string) {
+  try {
+    localStorage.setItem(LAST_CATEGORY, id)
+  } catch {
+    // Not remembered; the next form starts with no category.
+  }
+}
+
+/** An empty form, in the last used category if it still exists. */
+export function emptyForm(categories: AdminCategory[]): Values {
+  let last: string | null
+  try {
+    last = localStorage.getItem(LAST_CATEGORY)
+  } catch {
+    last = null
+  }
+  const known = categories.find((c) => c.id === last)
+  return known ? { ...EMPTY, categoryId: known.id } : EMPTY
 }
 
 /** "Pearl drop earrings" becomes "pearl-drop-earrings". */

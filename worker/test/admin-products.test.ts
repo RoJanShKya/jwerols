@@ -4,6 +4,7 @@ import type {
   AdminProductListResponse,
   AuthResponse,
   BulkStatusResponse,
+  CatalogueHealthResponse,
 } from "../../shared/api"
 import { api, cookieFrom, send, startTestEnv } from "./harness"
 
@@ -308,6 +309,59 @@ describe("POST /api/admin/products/status", () => {
       expect((await post(body)).status, JSON.stringify(body).slice(0, 40)).toBe(
         400
       )
+    }
+  })
+})
+
+describe("GET /api/admin/products/health", () => {
+  const health = (cookie = admin) =>
+    api<CatalogueHealthResponse>(env, "/admin/products/health", { cookie })
+  const insert = (id: string, sku: string, name: string, status: string) =>
+    env.DB.prepare(
+      `INSERT INTO products (id, slug, sku, name, category_id, price, stock, status, description)
+       VALUES (?, ?, ?, ?, 'rings', 1000, 1, ?, 'x')`
+    )
+      .bind(id, `slug-${id}`, sku, name, status)
+      .run()
+
+  it("is refused to signed-out people and customers", async () => {
+    expect((await api<Failure>(env, "/admin/products/health")).status).toBe(401)
+    expect((await health(shopper)).status).toBe(403)
+  })
+
+  it("counts match the list's missing filters", async () => {
+    const r = await health()
+    expect(r.status).toBe(200)
+    expect(r.body.noPhoto).toBe((await list("?missing=photo")).body.total)
+    expect(r.body.noDescription).toBe(
+      (await list("?missing=description")).body.total
+    )
+    expect(r.body.duplicateGroups).toBe(0)
+    expect(r.body.duplicateNames).toEqual([])
+  })
+
+  it("groups names that differ only in case and spaces, leaving archived out", async () => {
+    await insert("d1", "DUP-001", "  gold RING ", "draft")
+    // Same name as p1 but archived: not a duplicate.
+    await insert("d2", "DUP-002", "Gold ring", "archived")
+    // Same name as the archived p4, but p4 doesn't count.
+    await insert("d3", "DUP-003", "Leather handbag", "draft")
+    try {
+      const r = await health()
+      expect(r.body.duplicateGroups).toBe(1)
+      expect(r.body.duplicateNames).toHaveLength(1)
+      const [group] = r.body.duplicateNames
+      expect(group?.products.map((p) => p.id).sort()).toEqual(["d1", "p1"])
+      expect(group?.products.find((p) => p.id === "d1")).toEqual({
+        id: "d1",
+        name: "  gold RING ",
+        sku: "DUP-001",
+        status: "draft",
+      })
+    } finally {
+      await env.DB.prepare(
+        "DELETE FROM products WHERE id IN ('d1', 'd2', 'd3')"
+      ).run()
     }
   })
 })

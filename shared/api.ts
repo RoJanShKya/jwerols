@@ -316,6 +316,23 @@ export type AdminProductListResponse = {
   counts: Record<ProductStatus | "all", number>
 }
 
+// GET /api/admin/products/health: what in the catalogue needs fixing.
+// `noPhoto` and `noDescription` count every status, so they match the list's
+// `missing` filter. `duplicateNames` leaves archived products out (an old
+// archived version may share a name on purpose) and lists at most
+// HEALTH_MAX_GROUPS groups; `duplicateGroups` is the full count.
+export const HEALTH_MAX_GROUPS = 20
+
+export type CatalogueHealthResponse = {
+  noPhoto: number
+  noDescription: number
+  duplicateGroups: number
+  duplicateNames: {
+    name: string
+    products: { id: string; name: string; sku: string; status: ProductStatus }[]
+  }[]
+}
+
 // POST /api/admin/products/status { ids, status }: publish, unpublish or
 // archive up to BULK_MAX products at once. `changed` lists what really
 // moved and from where, so one Undo can put each back. Products that were

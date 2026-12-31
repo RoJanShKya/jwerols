@@ -4,10 +4,12 @@ import { z } from "zod"
 import {
   ADMIN_PRODUCT_SORTS,
   BULK_MAX,
+  HEALTH_MAX_GROUPS,
   LIMITS,
   LOW_STOCK,
   PRODUCT_STATUSES,
   type AdminProductListResponse,
+  type CatalogueHealthResponse,
   type AdminProductRow,
   type AdminProductSort,
   type BulkStatusResponse,
@@ -165,6 +167,57 @@ adminProducts.get("/admin/products", async (c) => {
     counts: byStatus,
   }
   return c.json(body)
+})
+
+// GET /api/admin/products/health
+adminProducts.get("/admin/products/health", async (c) => {
+  const db = c.env.DB
+  // Names match whatever their case and outer spaces.
+  const KEY = "LOWER(TRIM(name))"
+  const [counts, members] = await db.batch([
+    db.prepare(
+      `SELECT
+         (SELECT COUNT(*) FROM products p WHERE ${NO_PHOTO}) AS noPhoto,
+         (SELECT COUNT(*) FROM products WHERE TRIM(description) = '') AS noDescription,
+         (SELECT COUNT(*) FROM (SELECT 1 FROM products WHERE status != 'archived'
+            GROUP BY ${KEY} HAVING COUNT(*) > 1)) AS duplicateGroups`
+    ),
+    db
+      .prepare(
+        `SELECT id, name, sku, status, ${KEY} AS k FROM products
+          WHERE status != 'archived' AND ${KEY} IN (
+            SELECT ${KEY} FROM products WHERE status != 'archived'
+             GROUP BY ${KEY} HAVING COUNT(*) > 1 ORDER BY ${KEY} LIMIT ?)
+          ORDER BY k, created_at, id`
+      )
+      .bind(HEALTH_MAX_GROUPS),
+  ])
+  const total = counts?.results[0] as
+    | { noPhoto: number; noDescription: number; duplicateGroups: number }
+    | undefined
+  const rows = (members?.results ?? []) as {
+    id: string
+    name: string
+    sku: string
+    status: ProductStatus
+    k: string
+  }[]
+  // Rows come sorted by name key, so each group is one run of rows.
+  const duplicateNames: CatalogueHealthResponse["duplicateNames"] = []
+  let key: string | null = null
+  for (const { k, id, name, sku, status } of rows) {
+    if (k !== key) {
+      duplicateNames.push({ name: name.trim(), products: [] })
+      key = k
+    }
+    duplicateNames.at(-1)?.products.push({ id, name, sku, status })
+  }
+  return c.json<CatalogueHealthResponse>({
+    noPhoto: total?.noPhoto ?? 0,
+    noDescription: total?.noDescription ?? 0,
+    duplicateGroups: total?.duplicateGroups ?? 0,
+    duplicateNames,
+  })
 })
 
 const bulkSchema = z.object({

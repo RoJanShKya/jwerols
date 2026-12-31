@@ -1,14 +1,16 @@
 import { useState, type FormEvent } from "react"
 import type { AdminProduct, StockReason } from "@shared/api"
+import { Copy } from "lucide-react"
 
 import { FormAlert } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
 import { buttonVariants } from "@/components/ui/button-variants"
 import { parseWhole } from "@/features/admin/product-edit-helpers"
 import {
-  EMPTY,
   check,
+  emptyForm,
   fromProduct,
+  rememberCategory,
   sameValues,
   toBody,
   type Errors,
@@ -31,7 +33,8 @@ import { StatusPanel } from "@/features/admin/product-status-panel"
 import { errorMessage, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { invalidate } from "@/lib/resource"
-import { navigate, useLeaveGuard } from "@/lib/route"
+import { navigate, onLinkClick, useLeaveGuard } from "@/lib/route"
+import { cn } from "@/lib/utils"
 import type { AdminCategory } from "@shared/api"
 
 // The product form: add a draft, or change every field of one product.
@@ -67,13 +70,20 @@ function focusFirst(errors: Errors) {
 
 export function ProductForm({
   product,
+  start,
   categories,
 }: {
   /** The product being edited; null for a new one. */
   product: AdminProduct | null
+  /** What a new product's form starts with (empty, or a duplicate). */
+  start: Values
   categories: AdminCategory[]
 }) {
-  const initial = product ? fromProduct(product) : EMPTY
+  // A saved product's form is remade for each revision (the page keys it),
+  // so this only changes when "Add and start another" clears the form.
+  const [initial, setInitial] = useState<Values>(() =>
+    product ? fromProduct(product) : start
+  )
   const [values, setValues] = useState<Values>(initial)
   const [reason, setReason] = useState<StockReason>("correction")
   const [submitted, setSubmitted] = useState(false)
@@ -93,8 +103,25 @@ export function ProductForm({
     (value: Values[K]) =>
       setValues((prev) => ({ ...prev, [key]: value }))
 
-  async function save(event: FormEvent) {
+  // After "Add and start another": an empty form in the same category, with
+  // the cursor in Name, ready for the next product.
+  function startAnother() {
+    const fresh = emptyForm(categories)
+    setInitial(fresh)
+    setValues(fresh)
+    setDrafts([])
+    setSubmitted(false)
+    // A duplicate's address (?from=) would refill the copy; drop it.
+    navigate(`${LIST}/new`, { replace: true })
+    // After the next paint: leaving a duplicate's address remakes the form,
+    // and the new Name box only exists once React has rendered it.
+    requestAnimationFrame(() => document.getElementById(FIELD_ID.name)?.focus())
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    const another =
+      (event.nativeEvent as SubmitEvent).submitter?.dataset.another === "true"
     setSubmitted(true)
     if (Object.keys(errors).length > 0) {
       focusFirst(errors)
@@ -115,23 +142,32 @@ export function ProductForm({
       } else {
         const made = await post<AdminProduct>(API, body)
         invalidate(API)
+        rememberCategory(values.categoryId)
         const sent = await uploadDraftPhotos(
           made.id,
           values.name,
           drafts,
-          (done) =>
-            setProgress(`Adding photo ${done + 1} of ${drafts.length}…`)
+          (done) => setProgress(`Adding photo ${done + 1} of ${drafts.length}…`)
         )
         if (drafts.length > 0) {
           invalidate(API)
           invalidate(`${API}/${made.id}`)
           invalidate(`${API}/${made.id}/images`)
         }
+        const open = {
+          label: "Open it",
+          onClick: () => navigate(`${LIST}/${made.id}`),
+        }
         if (sent.problem) {
+          // Stay with this product so the missing photos can be added.
           notify("Product added, but some photos did not upload", {
             type: "error",
             description: `${sent.done} of ${drafts.length} photos were added. ${sent.problem} Add the rest here.`,
           })
+        } else if (another) {
+          notify(`${made.name} added as a draft`, { action: open })
+          startAnother()
+          return
         } else {
           notify("Product added as a draft", {
             description: "Add a description, then publish it from its page.",
@@ -194,6 +230,16 @@ export function ProductForm({
           <Button type="submit" disabled={busy}>
             {busy ? "Saving…" : product ? "Save changes" : "Add product"}
           </Button>
+          {!product && (
+            <Button
+              type="submit"
+              variant="outline"
+              data-another="true"
+              disabled={busy}
+            >
+              Add and start another
+            </Button>
+          )}
           <a
             href={LIST}
             onClick={(event) => {
@@ -204,6 +250,19 @@ export function ProductForm({
           >
             {dirty ? "Cancel" : "Back to products"}
           </a>
+          {product && (
+            <a
+              href={`${LIST}/new?from=${product.id}`}
+              onClick={onLinkClick}
+              className={cn(
+                buttonVariants({ variant: "outline" }),
+                "sm:ml-auto"
+              )}
+            >
+              <Copy aria-hidden="true" />
+              Duplicate
+            </a>
+          )}
         </div>
       </form>
     </div>

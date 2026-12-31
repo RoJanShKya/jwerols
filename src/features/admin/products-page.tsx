@@ -11,6 +11,7 @@ import {
   type ProductStatus,
 } from "@shared/api"
 import {
+  Copy,
   Download,
   ImageOff,
   Package,
@@ -40,6 +41,7 @@ import { buttonVariants } from "@/components/ui/button-variants"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { BulkEditDialog } from "@/features/admin/bulk-edit-dialog"
+import { CatalogueHealth } from "@/features/admin/catalogue-health"
 import { ImportDialog } from "@/features/admin/import-dialog"
 import { QuickEditDialog } from "@/features/admin/quick-edit-dialog"
 import { post } from "@/lib/api"
@@ -419,14 +421,25 @@ function ProductRows({
             </Badge>
           }
           actions={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Edit price and stock of ${product.name}`}
-              onClick={() => onEdit(product)}
-            >
-              <Pencil aria-hidden="true" />
-            </Button>
+            <>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Edit price and stock of ${product.name}`}
+                onClick={() => onEdit(product)}
+              >
+                <Pencil aria-hidden="true" />
+              </Button>
+              <a
+                href={`${PATH}/new?from=${product.id}`}
+                onClick={onLinkClick}
+                aria-label={`Duplicate ${product.name}`}
+                title="Duplicate"
+                className={buttonVariants({ variant: "ghost", size: "icon" })}
+              >
+                <Copy aria-hidden="true" />
+              </a>
+            </>
           }
         />
       ))}
@@ -766,6 +779,9 @@ export function ProductsPage() {
       }
     >
       <ImportDialog open={importing} onClose={() => setImporting(false)} />
+      {data && data.counts.all > 0 && (
+        <CatalogueHealth onMissing={(missing) => apply({ missing })} />
+      )}
       <FilterBar
         filters={filters}
         apply={apply}

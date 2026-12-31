@@ -6,14 +6,14 @@ Status key: ✅ Done · 🚧 In progress · ⏳ Todo · ➖ Skipped · ⏸️ Pa
 
 ## Dashboard
 
-Last updated **{{DATE}}**.
+Last updated **2026-12-31**.
 
 | | |
 | --- | --- |
-| **Now** | ⏳ M0-1 Fill in the placeholders and rename the project |
-| **Next** | M0-2 brand and design check → M0-3 first real feature brief → M0-4 CI → M0-5 first deploy |
-| **Waiting on the owner** | Product summary, roles and brand colour (M0-1) · Cloudflare account and go-ahead to deploy (M0-5) |
-| **Released** | Nothing yet. **Goal: the skeleton live at the end of M0 (M0-5).** |
+| **Now** | AD2-6 built on `dksk/feat/admin-catalogue-extras`, not committed yet. That finishes AD2 (AD2-8 deferred). |
+| **Next** | AD6-1 settings or AD6-4 audit log viewer (owner picks; AD3 and AD4 wait for checkout's order schema) |
+| **Waiting on the owner** | M0-1 placeholders: project name, summary, roles, brand colour and the live URL are still `{{…}}` in `CLAUDE.md`, `.claude/agents/*` and `docs/GUIDE.md` · Plan the checkout section (it unblocks AD3) · Second factor for admins (AD1-4b) · Before the next deploy: the R2 bucket and remote migrations 0006 to 0014 |
+| **Released** | Deployed to Cloudflare once, with the catalogue and landing page (commit `99a0f2e`); the live URL isn't recorded. The admin dashboard and customer area are merged but not deployed. |
 
 ## Working rules
 
@@ -29,11 +29,13 @@ Last updated **{{DATE}}**.
 
 | Status | Milestone | Branch | Outcome |
 | --- | --- | --- | --- |
-| ⏳ | **M0** Set up and ship the skeleton | `dksk/chore/project-setup` | The starter is renamed, branded, checked, in CI and live |
-| ⏳ | **M1** {{FIRST_MILESTONE}} | `dksk/feat/{{name}}` | {{OUTCOME}} |
-| ⏳ | **AD0** Admin: decide and design | `dksk/docs/admin-dashboard-plan` | Research, flows and screens for Today, Orders and the product editor |
-| ⏳ | **AD1** Admin: foundation | `dksk/feat/admin-foundation` | An admin signs in to a role-gated admin shell; every change is audited |
-| ⏳ | **AD2** Admin: catalogue management | `dksk/feat/admin-catalogue` | Products, photos, categories and stock managed without a developer |
+| 🚧 | **M0** Set up and ship the skeleton | `dksk/chore/project-setup` | The starter is renamed, branded, checked, in CI and live. CI exists and one deploy happened; the placeholders and the recorded live URL are left |
+| ➖ | **M1** {{FIRST_MILESTONE}} | `dksk/feat/{{name}}` | Template slot, not used. The first real features were built as the storefront and customer area below |
+| ✅ | **Storefront** Landing, catalogue, product page, search, sign-in | `dksk/feat/catalogue` | Merged (PRs #1, #2); see "Built before it was queued" |
+| 🚧 | **Customer area** Profile, security, wishlist, cart | `dksk/feat/user-dashboard` | Merged (PR #3). Checkout and orders are not planned yet |
+| 🚧 | **AD0** Admin: decide and design | `dksk/docs/admin-dashboard-plan` | Research, flows and screens for Today, Orders and the product editor. Decisions done; research and screens (AD0-2, AD0-3) still open |
+| ✅ | **AD1** Admin: foundation | `dksk/feat/admin-foundation` | An admin signs in to a role-gated admin shell; every change is audited. Merged through PR #3 |
+| ✅ | **AD2** Admin: catalogue management | `dksk/feat/admin-catalogue`, then `dksk/feat/admin-catalogue-extras` (AD2-6) | Products, photos, categories and stock managed without a developer. AD2-1 to AD2-5 and AD2-7 merged through PR #3; AD2-6 on its own branch; AD2-8 deferred |
 | ⏳ | **AD3** Admin: orders and fulfilment | `dksk/feat/admin-orders` | New order to courier in batches; COD, returns and warranty tracked (starts after the checkout section's order schema is merged) |
 | ⏳ | **AD4** Admin: customers | `dksk/feat/admin-customers` | Find anyone fast, help with accounts, handle data requests |
 | ⏳ | **AD5** Admin: today and reports | `dksk/feat/admin-today` | The needs-attention inbox and honest numbers |
@@ -49,9 +51,9 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 1 | ⏳ | M0-1 | Fill in the placeholders and rename the project | project-manager, owner | none | S | |
 | 2 | ⏳ | M0-2 | Set the brand colour and logo; check contrast and the shell in both themes | product-designer | M0-1 | S | F01 |
 | 3 | ⏳ | M0-3 | Brief and user flow for the first real feature | product-designer | M0-1 | M | F03 |
-| 4 | ⏳ | M0-4 | CI on every PR: install, typecheck, lint, test, build | devops | M0-1 | S | |
-| 5 | ⏳ | M0-5 | First deploy and smoke test | devops, then qa-tester | M0-2, M0-4, owner OK | S | F02 |
-| 6 | ⏳ | M1-1 | {{TASK}} | {{AGENT}} | M0 | M | F03 |
+| 4 | ✅ | M0-4 | CI on every PR: install, typecheck, lint, test, build (`.github/workflows/ci.yml`, plus `react-doctor.yml`) | devops | M0-1 | S | |
+| 5 | 🚧 | M0-5 | First deploy and smoke test. Deployed once (`99a0f2e`); the live URL still has to go into `CLAUDE.md` and `GUIDE.md` | devops, then qa-tester | M0-2, M0-4, owner OK | S | F02 |
+| 6 | ➖ | M1-1 | {{TASK}}. Not used, see the Storefront and Customer area milestones | {{AGENT}} | M0 | M | F03 |
 | 7 | ✅ | AD0-1 | Owner answers the admin decisions D1 to D13 (done 2026-12-21) | owner, project-manager | none | S | F10 |
 | 8 | ⏳ | AD0-2 | Research: admin inbox, bulk edit and order-flow patterns; Nepal courier and COD practice (`docs/RESEARCH.md`) | product-designer | AD0-1 | M | F10 |
 | 9 | ⏳ | AD0-3 | Flows and low-fidelity screens: Today, Orders, product editor; notes in `DESIGN_SYSTEM.md` §22 | product-designer | AD0-2 | M | F10 |
@@ -67,10 +69,10 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 | 19 | ✅ | AD2-3 | R2 bucket (owner OK), safe upload route, gallery with reorder, alt text, crop | backend-developer, developer | AD2-2 | L | F11 |
 | 20 | ✅ | AD2-4 | Inline and bulk price and stock edit with preview and Undo; stock movements | backend-developer, developer | AD2-2 | M | F11 |
 | 21 | ✅ | AD2-5 | Category tree editor | backend-developer, developer | AD2-1 | M | F11 |
-| 22 | ⏳ | AD2-6 | Duplicate, save and add another, catalogue health list | developer | AD2-2 | S | F11 |
+| 22 | ✅ | AD2-6 | Duplicate, save and add another, last-category memory, catalogue health list (margin hints left out: no cost prices are stored) | developer | AD2-2 | S | F11 |
 | 23 | ✅ | AD2-7 | CSV import (dry run first) and export | backend-developer, developer | AD2-4 | M | F11 |
 | 24 | ⏳ | AD2-8 | Variants. **Deferred (D6, 2026-12-22):** only if more than a few products need them (migration, editor, storefront change) | backend-developer, developer | D6 | L | F11 |
-| 25 | ⏳ | AD3-1 | Checkpoint: the checkout section's order schema is merged and agreed (D2) | project-manager | checkout section | S | F12 |
+| 25 | ⏳ | AD3-1 | Checkpoint: the checkout section's order schema is merged and agreed (D2). **Blocked:** no checkout tasks are queued yet; the owner decides when to plan checkout | project-manager | checkout section | S | F12 |
 | 26 | ⏳ | AD3-2 | Order queue and detail, status flow, timeline, notes | backend-developer, developer | AD3-1 | L | F12 |
 | 27 | ⏳ | AD3-3 | Atomic stock with orders (decrement on placement, restock on cancel), race tests | backend-developer | AD3-2 | M | F12 |
 | 28 | ⏳ | AD3-4 | Batch confirm, pack, print slips and labels | developer | AD3-2 | M | F12 |
@@ -100,6 +102,20 @@ Top to bottom. Feature IDs (F) match [`GUIDE.md`](./GUIDE.md).
 **Small follow-ups** (picked up when their area is next touched): AD1-4b second factor for admins (D12 says Google or TOTP; today admins use a password, so the owner decides: require Google sign-in for admins, or build TOTP with WebCrypto), AD1-4c sign-in alerts (need email, D3), {{FOLLOW_UPS}}.
 
 *Size: S (under half a day), M (about a day), L (several days; consider splitting).*
+
+### Built before it was queued
+
+This work is merged into `main` but was never given queue rows. It is listed here so the record is complete. Feature IDs F05 to F09 are reserved for it in `GUIDE.md` but not assigned yet.
+
+| Area | What's done | Commits | Branch, PR |
+| --- | --- | --- | --- |
+| Landing page | Hero video (plays on iPad and on Cloudflare), Best Sellers carousel that slides and keeps moving, flat category tiles, sliding navbar highlight, phone menu, link preview and browser colour | `e0c4149`, `9caabdd`, `99a0f2e`, `6e0a47a`, `c842d75`, `b4f5062`, `4726a58`, `75ea940`, `9cc3901`, `c06655f` | `dksk/feat/catalogue`, PRs #1, #2 |
+| Catalogue and product page | Catalogue database, API and shop pages; product page; product search with starting points | `8569704`, `97a32bd`, `8073332`, `556571f` | `dksk/feat/catalogue`, `dksk/feat/user-dashboard` |
+| Sign-in | Email and password, Google sign-in linked to a password account, swap between log in and create an account | `02d5dcb`, `1ff033f`, `924083e`, `ae155a1` | `dksk/feat/catalogue` |
+| Customer area | Profile page, change password and sign out other devices, wishlist (migration 0014) | `806d71d`, `df61993`, `6ca9cb2`, `082f6b9` | `dksk/feat/user-dashboard`, PR #3 |
+| Cart | Add to cart, cart panel with totals that count up and down, suggestions from an empty cart | `d2e0068`, `b8fad2e`, `5c57b01` | `dksk/feat/user-dashboard`, PR #3 |
+| Admin polish after AD2 | Category chips in the editor, Add photos on a new product's first screen, "discounted price" wording, Featured removed and Bestseller given its own Home card | `ea10318`, `dc1d752`, `24982db`, `42459b4` | `dksk/feat/user-dashboard`, PR #3 |
+| Review gate | The catalogue and login section passed review and QA | `5df7578` | `dksk/feat/catalogue` |
 
 ## Task details
 
@@ -146,8 +162,10 @@ Full scope, feature list, data outline and security rules: [`design/admin-dashbo
 | Public release without the compliance check (privacy, cookies, consents, deletion, accessibility, licences) | Before the first public release, the owner asks `project-manager` to turn `docs/PRE_LAUNCH_COMPLIANCE_CHECKLIST.md` into a release task; not earlier |
 | Admin orders screens start before checkout and its order tables exist | AD1 and AD2 do not need orders; AD3 starts only after the AD3-1 checkpoint |
 | Variants added after checkout is built would change stock, cart and orders | D6 settled 2026-12-22: no variants for now, optional text fields instead; revisit before the checkout section is built |
-| Two devices built overlapping account features: the user-dashboard branch has `POST /api/account/password` and sign-out of other devices; the admin branch has `POST /api/auth/password` (also clears the temporary-password flags and audits admins) | Before either merges: keep one endpoint. Recommended: keep the user-dashboard one (it also handles Google-only accounts and has the screen), and port into it clearing `must_change_password` and `temp_password_expires_at`, the 409 guard and the admin audit row; then delete the admin one. Needs both developers |
-| Two `0006_*` migrations (`0006_admin_role.sql`, `0006_wishlist.sql`) | Different names, so both apply; the second branch to merge renames its file to the next free number |
+| Two password-change endpoints are now both on `main`: `POST /api/account/password` (customer Security page) and `POST /api/auth/password` (admin new-password screen; also clears the temporary-password flags and audits admins) | Still to do: keep one endpoint. Recommended: keep `/api/account/password` (it also handles Google-only accounts and has the screen), port into it clearing `must_change_password` and `temp_password_expires_at`, the 409 guard and the admin audit row, point `new-password-page.tsx` at it, then delete `/api/auth/password` and move its tests. Pick it up when the account or admin sign-in area is next touched |
+| The live database and storage are behind `main`: migrations 0006 to 0014 have been run only locally, and the R2 bucket `jwerols-files` doesn't exist yet | Before the next deploy (owner approves each): back up the database, run the remote migrations, create the bucket (`docs/DEPLOY_AND_CI.md`) |
+| The admin shell (AD1-5) and editor were built before the admin research and screens (AD0-2, AD0-3) | The admin review gate (AD8-1) checks the screens against `DESIGN_SYSTEM.md` §23; do AD0-2 and AD0-3 before AD3's order screens |
+| Two devices add migrations with the same number | Resolved once (the wishlist was renamed `0006` → `0014`). Pull before adding a migration and use the next free number (`WORKFLOW.md`, Switching devices) |
 | The dev server sometimes stops answering on `127.0.0.1` | Use http://[::1]:5173 or restart `pnpm dev` |
 
 ## Log
@@ -169,3 +187,5 @@ Full scope, feature list, data outline and security rules: [`design/admin-dashbo
 | 2026-12-22 | AD2-7 built on `dksk/feat/admin-catalogue` (not committed yet): products can be exported to a CSV file and imported from one. The export has the import's columns (sku, name, category, price, sale_price, stock, material, color, description) plus status; cells that start with = + - or @ get a quote in front so a spreadsheet can't run them, and the import takes it off again. The import checks the whole file first and lists every problem by line; it saves only a file with none, all at once. A new SKU adds a **draft** (an import never publishes) with a `received` stock movement; an existing SKU changes only price, sale price and stock, guarded by the product's revision; every row is audited. Up to 200 rows and 1 MB. No new dependency (own parser in `worker/csv.ts`). Not built: importing photos, updating names or categories from a file. 264 tests pass; React Doctor shows no issues. |
 | 2026-12-22 | AD2-2 built on `dksk/feat/admin-catalogue` (not committed yet), with D6 settled as no variants (optional text fields): admins can add a product and edit every field at `/admin/products/new` and `/admin/products/:id`: name, SKU, address, description, category, price, sale price, stock (with a reason when it changes), material, colour, a new optional size (migration 0012, shown on the product page), featured and bestseller, and the search title and description with a live search-result preview. New products start as drafts. Saving checks the revision the page read (409 if someone else changed it), writes the change and an audit row together, and records stock changes in the stock history. A status panel has Publish, Unpublish and Archive with a checklist. **Publishing now needs a description** (server-side, for the list's bulk Publish too; the list tells you which products were skipped); the photo check waits for AD2-3. The product list rows now open the editor, with an Add product button. Not built: photos (AD2-3), save and add another and duplicate (AD2-6), scheduled publish. 276 tests pass; React Doctor shows no issues. One more small edit in the other device's `product-page.tsx`: a Size row in the details. |
 | 2026-12-23 | AD2-3 built on `dksk/feat/admin-catalogue` (not committed yet): photos in the product editor. Add several at once (the phone camera works through the file picker); a big photo is scaled to 1600 px and saved as JPEG in the browser before upload, and the server still checks size (5 MB), the file's first bytes (JPG, PNG or WebP only, never SVG or HTML) and the name. Each photo has a description (a starting one is filled in), a Move earlier and Move later (the first is the cover) and Remove with a confirm; every change is audited. Up to 10 photos per product. Bytes live in R2 (`FILES` binding in `wrangler.jsonc`, local simulation for dev and tests), the list in `product_images` (migration 0013 adds `r2_key`). A draft's photos are served only to admins; a published product's are public, with `nosniff` and a sandboxing CSP. **Publishing now needs a photo too**, and a published product can't lose its last photo. Not built: manual crop to 4:5 (the shop crops to fit), drag to reorder, a cron to clean up left-over objects. **Before the first deploy the owner creates the bucket: `npx wrangler r2 bucket create jwerols-files`** (D4 approved it; I haven't created anything remotely). 286 tests pass; React Doctor shows no issues. |
+| 2026-12-31 | Roadmap brought up to date after pulling the other device's work. PR #3 (`dksk/feat/user-dashboard`, which had `dksk/feat/admin-catalogue` merged in) is on `main`, so every entry above marked "not committed yet" is now committed and merged. The milestone table, queue and dashboard now show this: AD1 done, AD2 done except AD2-6 (AD2-8 deferred), CI in place (M0-4), one deploy without a recorded URL (M0-5). The storefront and customer-area work that never had queue rows is listed under "Built before it was queued". Risks updated: both password endpoints are now on `main`, the live database and R2 are behind, and the admin screens came before their design tasks. Local database migrated to 0014. Next: AD2-6. |
+| 2026-12-31 | AD2-6 built on `dksk/feat/admin-catalogue-extras` (not committed yet). **Duplicate:** a copy button on each product row and a Duplicate button in the editor open `/admin/products/new?from=:id`, a new draft filled from the saved product. SKU, web address, stock, Bestseller and the search texts start empty; photos aren't copied, and a note says so. **Add and start another:** a second button on the new-product form saves the product, shows a toast with "Open it", and clears the form with the cursor in Name. **Last category:** a new product starts in the category of the last one added in this browser (`localStorage`, ignored when blocked or when the category is gone). **Catalogue health:** `GET /api/admin/products/health` counts products without a photo or a description (every status, so the counts match the list's filters) and lists names used by more than one non-archived product, ignoring case and outer spaces (up to 20 groups, with the full count). A card above the product list shows them: buttons filter the list, and each repeated name links to its products by SKU. When nothing needs fixing it shows a single line saying so. Margin hints left out because no cost prices are stored. 3 new tests (313 in all); typecheck, lint and build pass; React Doctor finds no issues. Checked in Chrome at 375, 768 and 1280 px in light and dark: no sideways scroll and no console errors from this change. Saving a duplicate with "Add and start another" kept the category, also after a reload; the two test drafts were removed afterwards. Seen while testing: two product photos in the local database have no file in local R2, so their thumbnails 404 (local data only). Not done: `docs/GUIDE.md` has no admin route details to update yet. |

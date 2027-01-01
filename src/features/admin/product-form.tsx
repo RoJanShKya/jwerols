@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import type { AdminProduct, StockReason } from "@shared/api"
-import { Copy } from "lucide-react"
+import { Copy, History } from "lucide-react"
 
 import { FormAlert } from "@/components/form-field"
 import { Button } from "@/components/ui/button"
@@ -25,10 +25,10 @@ import {
 } from "@/features/admin/product-form-sections"
 import { ProductPhotos } from "@/features/admin/product-photos"
 import {
-  NewProductPhotos,
   uploadDraftPhotos,
   type DraftPhoto,
-} from "@/features/admin/product-photos-new"
+} from "@/features/admin/product-photo-helpers"
+import { NewProductPhotos } from "@/features/admin/product-photos-new"
 import { StatusPanel } from "@/features/admin/product-status-panel"
 import { errorMessage, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
@@ -66,6 +66,65 @@ function focusFirst(errors: Errors) {
     (key) => errors[key]
   )
   if (first) document.getElementById(FIELD_ID[first])?.focus()
+}
+
+// Save, Cancel and, for a saved product, History and Duplicate.
+function FormActions({
+  product,
+  busy,
+  dirty,
+}: {
+  product: AdminProduct | null
+  busy: boolean
+  dirty: boolean
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <Button type="submit" disabled={busy}>
+        {busy ? "Saving…" : product ? "Save changes" : "Add product"}
+      </Button>
+      {!product && (
+        <Button
+          type="submit"
+          variant="outline"
+          data-another="true"
+          disabled={busy}
+        >
+          Add and start another
+        </Button>
+      )}
+      <a
+        href={LIST}
+        onClick={(event) => {
+          event.preventDefault()
+          navigate(LIST)
+        }}
+        className={buttonVariants({ variant: "ghost" })}
+      >
+        {dirty ? "Cancel" : "Back to products"}
+      </a>
+      {product && (
+        <>
+          <a
+            href={`/admin/audit?entity=product&entityId=${product.id}`}
+            onClick={onLinkClick}
+            className={cn(buttonVariants({ variant: "ghost" }), "sm:ml-auto")}
+          >
+            <History aria-hidden="true" />
+            History
+          </a>
+          <a
+            href={`${LIST}/new?from=${product.id}`}
+            onClick={onLinkClick}
+            className={buttonVariants({ variant: "outline" })}
+          >
+            <Copy aria-hidden="true" />
+            Duplicate
+          </a>
+        </>
+      )}
+    </div>
+  )
 }
 
 export function ProductForm({
@@ -226,44 +285,7 @@ export function ProductForm({
           </p>
         )}
         {error && <FormAlert>{error}</FormAlert>}
-        <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={busy}>
-            {busy ? "Saving…" : product ? "Save changes" : "Add product"}
-          </Button>
-          {!product && (
-            <Button
-              type="submit"
-              variant="outline"
-              data-another="true"
-              disabled={busy}
-            >
-              Add and start another
-            </Button>
-          )}
-          <a
-            href={LIST}
-            onClick={(event) => {
-              event.preventDefault()
-              navigate(LIST)
-            }}
-            className={buttonVariants({ variant: "ghost" })}
-          >
-            {dirty ? "Cancel" : "Back to products"}
-          </a>
-          {product && (
-            <a
-              href={`${LIST}/new?from=${product.id}`}
-              onClick={onLinkClick}
-              className={cn(
-                buttonVariants({ variant: "outline" }),
-                "sm:ml-auto"
-              )}
-            >
-              <Copy aria-hidden="true" />
-              Duplicate
-            </a>
-          )}
-        </div>
+        <FormActions product={product} busy={busy} dirty={dirty} />
       </form>
     </div>
   )

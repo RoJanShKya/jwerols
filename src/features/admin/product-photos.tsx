@@ -1,10 +1,10 @@
-import { useRef, useState } from "react"
+import { useState } from "react"
 import {
   IMAGE_LIMITS,
   type AdminImage,
   type AdminImagesResponse,
 } from "@shared/api"
-import { ArrowLeft, ArrowRight, ImagePlus, Trash2 } from "lucide-react"
+import { ArrowLeft, ArrowRight, Trash2 } from "lucide-react"
 
 import { FormAlert } from "@/components/form-field"
 import {
@@ -24,6 +24,7 @@ import {
   defaultAlt,
   preparePhoto,
 } from "@/features/admin/product-photo-helpers"
+import { PhotoPickerHeader } from "@/features/admin/photo-picker-header"
 import { del, errorMessage, patch, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
 import { invalidate, setResource, useResource } from "@/lib/resource"
@@ -153,7 +154,6 @@ export function ProductPhotos({ productId, productName }: Props) {
   const [progress, setProgress] = useState<string | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [removing, setRemoving] = useState<AdminImage | null>(null)
-  const picker = useRef<HTMLInputElement>(null)
   const count = images?.length ?? 0
   const room = IMAGE_LIMITS.maxPerProduct - count
 
@@ -218,39 +218,11 @@ export function ProductPhotos({ productId, productName }: Props) {
       aria-label="Photos"
       className="space-y-4 rounded-xl border bg-card p-4 sm:p-5"
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div>
-          <h2 className="text-sm font-medium">Photos</h2>
-          <p className="text-meta text-muted-foreground">
-            The first photo is the cover. A product needs one to be published.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="ml-auto"
-          disabled={busy || room <= 0}
-          onClick={() => picker.current?.click()}
-        >
-          <ImagePlus aria-hidden="true" />
-          Add photos
-        </Button>
-        <input
-          ref={picker}
-          type="file"
-          multiple
-          accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose photos"
-          className="sr-only"
-          tabIndex={-1}
-          onChange={(event) => {
-            const files = [...(event.target.files ?? [])]
-            event.target.value = ""
-            if (files.length > 0) void upload(files)
-          }}
-        />
-      </div>
+      <PhotoPickerHeader
+        description="The first photo is the cover. A product needs one to be published."
+        disabled={busy || room <= 0}
+        onFiles={(files) => void upload(files)}
+      />
       {progress && (
         <p role="status" className="text-sm text-muted-foreground">
           {progress}

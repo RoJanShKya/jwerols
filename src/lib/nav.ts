@@ -1,5 +1,6 @@
 import {
   FolderTree,
+  History,
   LayoutDashboard,
   Package,
   ShieldUser,
@@ -51,6 +52,14 @@ export const ADMIN_NAV: NavItem[] = [
     icon: FolderTree,
     path: "/admin/categories",
     routes: ["admin-categories"],
+  },
+  // Moves under Settings when AD6-1 builds that page; the address stays.
+  {
+    id: "audit",
+    label: "Activity",
+    icon: History,
+    path: "/admin/audit",
+    routes: ["admin-audit"],
   },
   {
     id: "admins",

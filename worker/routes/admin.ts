@@ -13,6 +13,7 @@ import { readSessionToken, requireRole, type UserEnv } from "../auth"
 import { HttpError, parseBody } from "../http"
 import { hashToken, verifyPassword } from "../password"
 import { claimAttempts, forgetAttempts, tooMany } from "../rate-limit"
+import { adminAudit } from "./admin-audit"
 import { adminCategories } from "./admin-categories"
 import { adminProductEdits } from "./admin-product-edits"
 import { adminProductEditor } from "./admin-product-editor"
@@ -116,3 +117,4 @@ admin.route("/", adminProductImport)
 admin.route("/", adminProductEditor)
 admin.route("/", adminProductImages)
 admin.route("/", adminCategories)
+admin.route("/", adminAudit)

@@ -33,6 +33,8 @@ export type Route =
   | { name: "admin-product-new" }
   | { name: "admin-product"; id: string }
   | { name: "admin-categories" }
+  // The activity log: /admin/audit (filters live in the query string).
+  | { name: "admin-audit" }
   | { name: "not-found" }
 
 const STATIC: Record<string, Route> = {
@@ -50,6 +52,7 @@ const STATIC: Record<string, Route> = {
   "/admin/products": { name: "admin-products" },
   "/admin/products/new": { name: "admin-product-new" },
   "/admin/categories": { name: "admin-categories" },
+  "/admin/audit": { name: "admin-audit" },
 }
 
 export function parseRoute(pathname: string): Route {

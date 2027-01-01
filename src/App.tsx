@@ -44,6 +44,11 @@ const CategoriesPage = lazy(() =>
     default: m.CategoriesPage,
   }))
 )
+const AuditPage = lazy(() =>
+  import("@/features/admin/audit-page").then((m) => ({
+    default: m.AuditPage,
+  }))
+)
 const NewPasswordPage = lazy(() =>
   import("@/features/admin/new-password-page").then((m) => ({
     default: m.NewPasswordPage,
@@ -87,6 +92,8 @@ function page(route: Route) {
       return <ProductEditorPage id={route.id} />
     case "admin-categories":
       return <CategoriesPage />
+    case "admin-audit":
+      return <AuditPage />
     case "not-found":
       return <NotFoundPage />
   }
@@ -100,6 +107,7 @@ const ADMIN_ROUTES: ReadonlySet<Route["name"]> = new Set([
   "admin-product-new",
   "admin-product",
   "admin-categories",
+  "admin-audit",
 ])
 const SHOP_ROUTES: ReadonlySet<Route["name"]> = new Set([
   "home",

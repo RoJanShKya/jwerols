@@ -622,3 +622,62 @@ export type AdminImagesResponse = { images: AdminImage[] }
 // PUT .../images/order { ids } (the first is the cover); DELETE .../images/:imageId.
 export type ImageAltRequest = { alt: string }
 export type ImageOrderRequest = { ids: string[] }
+
+// GET /api/admin/audit: the activity log, newest first (AD6-4). Filters:
+// `who` (a user id, "system" or "admins"), `entity` (product, category,
+// user), `entityId`, `action`, and `from`/`to` (ISO times, inclusive from,
+// exclusive to). `entityName` is the record's name today (null once it's
+// gone). `people` lists everyone who appears in the log, for the Who filter.
+export const AUDIT_PAGE_SIZE = 50
+// POST /api/admin/audit/export sends at most this many rows.
+export const AUDIT_EXPORT_MAX = 2000
+export const AUDIT_ENTITIES = ["product", "category", "user"] as const
+export type AuditEntity = (typeof AUDIT_ENTITIES)[number]
+
+export type AuditPerson = {
+  id: string
+  name: string
+  email: string
+  role: Role
+}
+
+export type AuditRow = {
+  id: string
+  at: string
+  /** Null for the app's own jobs (the "system" actor) or a deleted account. */
+  actor: AuditPerson | null
+  actorId: string
+  action: string
+  entity: string
+  entityId: string
+  entityName: string | null
+  before: unknown
+  after: unknown
+}
+
+export type AuditFilters = {
+  who?: string
+  entity?: AuditEntity
+  entityId?: string
+  action?: string
+  from?: string
+  to?: string
+}
+
+export type AuditListResponse = {
+  entries: AuditRow[]
+  total: number
+  page: number
+  pageSize: number
+  people: AuditPerson[]
+}
+
+// POST /api/admin/audit/export { ...AuditFilters }: needs a recent password
+// check. The export is itself written to the log.
+export type AuditExportResponse = {
+  filename: string
+  csv: string
+  rows: number
+  /** True when more rows matched than AUDIT_EXPORT_MAX. */
+  capped: boolean
+}

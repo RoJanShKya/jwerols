@@ -1,4 +1,10 @@
-import { IMAGE_LIMITS, IMAGE_TYPES } from "@shared/api"
+import {
+  IMAGE_LIMITS,
+  IMAGE_TYPES,
+  type AdminImagesResponse,
+} from "@shared/api"
+
+import { errorMessage, post } from "@/lib/api"
 
 // Getting a photo ready in the browser before it is sent: phone photos are
 // often 4000 pixels wide and 5 MB or more, far more than the shop shows.
@@ -49,4 +55,37 @@ export async function preparePhoto(file: File): Promise<File> {
 export function defaultAlt(productName: string, position: number) {
   const name = productName.trim().slice(0, 100)
   return position <= 1 ? name : `${name}, photo ${position}`
+}
+
+// Photos chosen for a product that does not exist yet (product-photos-new).
+export type DraftPhoto = { id: string; file: File; url: string }
+
+/** Send the photos one after the other so they keep their order. Stops at the
+ *  first one that fails and says how many went through. */
+export async function uploadDraftPhotos(
+  productId: string,
+  productName: string,
+  photos: DraftPhoto[],
+  onProgress: (done: number) => void
+): Promise<{ done: number; problem: string | null }> {
+  let done = 0
+  for (const photo of photos) {
+    onProgress(done)
+    try {
+      const form = new FormData()
+      form.append("file", photo.file)
+      form.append("alt", defaultAlt(productName, done + 1))
+      // The server puts each photo after the last one (MAX(sort_order) + 1),
+      // so sending them together could shuffle the order and the cover.
+      // react-doctor-disable-next-line react-doctor/async-await-in-loop -- order depends on arrival, see above
+      await post<AdminImagesResponse>(
+        `/api/admin/products/${productId}/images`,
+        form
+      )
+      done += 1
+    } catch (caught) {
+      return { done, problem: errorMessage(caught) }
+    }
+  }
+  return { done, problem: null }
 }

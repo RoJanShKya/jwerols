@@ -25,10 +25,10 @@ import {
 } from "@/features/admin/product-form-sections"
 import { ProductPhotos } from "@/features/admin/product-photos"
 import {
-  NewProductPhotos,
   uploadDraftPhotos,
   type DraftPhoto,
-} from "@/features/admin/product-photos-new"
+} from "@/features/admin/product-photo-helpers"
+import { NewProductPhotos } from "@/features/admin/product-photos-new"
 import { StatusPanel } from "@/features/admin/product-status-panel"
 import { errorMessage, post, put } from "@/lib/api"
 import { notify } from "@/lib/notify"
